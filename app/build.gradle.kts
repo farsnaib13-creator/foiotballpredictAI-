@@ -18,30 +18,37 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Only use the shared keystore when it is present; otherwise fall back to
+    // Android Studio's default debug key so the project builds on any machine.
+    val sharedKeystore = file("${rootDir}/debug.keystore")
+    val hasSharedKeystore = sharedKeystore.exists()
+
     signingConfigs {
-        create("release") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (hasSharedKeystore) {
+            create("shared") {
+                storeFile = sharedKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasSharedKeystore) {
+                signingConfigs.getByName("shared")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             optimization {
                 enable = false
             }
         }
         debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
+            if (hasSharedKeystore) {
+                signingConfig = signingConfigs.getByName("shared")
+            }
         }
     }
     compileOptions {
