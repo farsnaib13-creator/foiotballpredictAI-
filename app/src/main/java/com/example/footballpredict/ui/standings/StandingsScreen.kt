@@ -15,6 +15,7 @@ import androidx.camera.core.Preview as CameraPreview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,8 +59,11 @@ import coil.compose.AsyncImage
 import com.example.footballpredict.data.api.PremierLeagueApiRepository
 import com.example.footballpredict.data.db.LeaderboardEntity
 import com.example.footballpredict.data.scoring.ScoringCalculator
+import com.example.footballpredict.ui.transfer.WifiDirectReceiveDialog
+import com.example.footballpredict.ui.transfer.WifiDirectSendPanel
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import java.util.concurrent.Executors
 
@@ -106,16 +111,22 @@ fun StandingsScreen(
     viewModel: StandingsViewModel
 ) {
     val context = LocalContext.current
+    val activeMatchweek by viewModel.activeMatchweek.collectAsState()
     val participantLeaderboard by viewModel.participantLeaderboard.collectAsState()
     val participantPredictions by viewModel.participantPredictions.collectAsState()
     val fixturesForStandings by viewModel.fixturesForStandings.collectAsState()
     val currentUsername by viewModel.currentUsername.collectAsState()
     val scanMessage by viewModel.scanMessage.collectAsState()
+    val localDeviceId = remember { viewModel.localDeviceId }
+    val coroutineScope = rememberCoroutineScope()
 
     var searchQuery by remember { mutableStateOf("") }
     var expandedUserIndex by remember { mutableStateOf<Int?>(null) }
     var showScanDialog by remember { mutableStateOf(false) }
     var showScoresDialog by remember { mutableStateOf(false) }
+    var showWifiReceiveDialog by remember { mutableStateOf(false) }
+    var showExportShareDialog by remember { mutableStateOf(false) }
+    var standingsSharePayloadJson by remember { mutableStateOf<String?>(null) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -161,6 +172,7 @@ fun StandingsScreen(
             compareByDescending<LeaderboardEntity> { it.points }
                 .thenByDescending { it.exactScores }
                 .thenByDescending { it.marginScores }
+                .thenByDescending { it.outcomeScores }
         )
     }
 
@@ -170,11 +182,14 @@ fun StandingsScreen(
 
     val topLeader = rankedLeaderboard.firstOrNull()?.second
     val totalPredictors = participantLeaderboard.size
-    val finishedMatchesCount = fixturesForStandings.count { it.isFinished }
+    val finishedMatchesCount = fixturesForStandings.count { it.isFinished || it.isCanceled }
     val totalMatchesCount = fixturesForStandings.size.coerceAtLeast(1)
 
-    val userRankAndEntry = remember(rankedLeaderboard, currentUsername) {
-        rankedLeaderboard.firstOrNull { it.second.username.equals(currentUsername, ignoreCase = true) }
+    val userRankAndEntry = remember(rankedLeaderboard, currentUsername, localDeviceId) {
+        rankedLeaderboard.firstOrNull {
+            it.second.username.equals(currentUsername, ignoreCase = true) ||
+                it.second.deviceId == localDeviceId
+        }
     }
 
     Scaffold(
@@ -229,7 +244,10 @@ fun StandingsScreen(
                         // SCAN QR Button
                         Button(
                             onClick = { showScanDialog = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("standings_scan_qr_button"),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)
                         ) {
@@ -241,7 +259,10 @@ fun StandingsScreen(
                         // SCORES Button
                         Button(
                             onClick = { showScoresDialog = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("standings_scores_button"),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface)
                         ) {
@@ -250,16 +271,18 @@ fun StandingsScreen(
                             Text("SCORES", fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
 
-                        // EXPORT Button (Yellow/Gold)
+                        // EXPORT / SHARE Button (Yellow/Gold)
                         Button(
                             onClick = {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "Official Standings & Leaderboard Report\nTotal Predictors: $totalPredictors")
+                                coroutineScope.launch {
+                                    standingsSharePayloadJson = viewModel.buildStandingsShareJson()
+                                    showExportShareDialog = true
                                 }
-                                context.startActivity(Intent.createChooser(intent, "Export Standings PDF"))
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("standings_export_button"),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107), contentColor = Color.Black)
                         ) {
@@ -443,7 +466,7 @@ fun StandingsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     rankedLeaderboard.forEachIndexed { index, (rank, item) ->
-                        val isYou = item.username.equals(currentUsername, ignoreCase = true)
+                        val isYou = item.deviceId == localDeviceId || item.username.equals(currentUsername, ignoreCase = true)
                         val isExpanded = expandedUserIndex == index
 
                         Card(
@@ -546,7 +569,11 @@ fun StandingsScreen(
                                         verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Text("Match Prediction Breakdown:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        val userPredEntity = participantPredictions.firstOrNull { it.username.equals(item.username, ignoreCase = true) }
+                                        val userPredEntity = participantPredictions.firstOrNull {
+                                            it.deviceId == item.deviceId && it.username.equals(item.username, ignoreCase = true)
+                                        } ?: participantPredictions.firstOrNull {
+                                            it.username.equals(item.username, ignoreCase = true)
+                                        }
                                         if (userPredEntity != null) {
                                             val arr = JSONArray(userPredEntity.predictionsJson)
                                             for (i in 0 until arr.length()) {
@@ -560,32 +587,41 @@ fun StandingsScreen(
                                                 val fixture = fixturesForStandings.firstOrNull { it.fixtureId == fixtureId }
                                                 val actualH = fixture?.homeScore
                                                 val actualA = fixture?.awayScore
+                                                val isMatchCanceled = fixture?.isCanceled == true
 
-                                                val accuracyType = if (actualH != null && actualA != null) {
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.getAccuracyType(hScore, aScore, actualH, actualA)
+                                                val accuracyType = if (isMatchCanceled || (actualH != null && actualA != null)) {
+                                                    ScoringCalculator.getAccuracyType(
+                                                        predHome = hScore,
+                                                        predAway = aScore,
+                                                        actualHome = actualH ?: 0,
+                                                        actualAway = actualA ?: 0,
+                                                        isCanceled = isMatchCanceled
+                                                    )
                                                 } else {
                                                     null
                                                 }
 
                                                 val badgeColor = when (accuracyType) {
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.EXACT -> Color(0xFF00C853) // Green
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.MARGIN -> Color(0xFFA855F7) // Purple
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.OUTCOME -> Color(0xFF38BDF8) // Sky Blue
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.MISS -> Color(0xFFF43F5E) // Red
+                                                    ScoringCalculator.AccuracyType.EXACT -> Color(0xFF00C853) // Green
+                                                    ScoringCalculator.AccuracyType.MARGIN -> Color(0xFFA855F7) // Purple
+                                                    ScoringCalculator.AccuracyType.OUTCOME -> Color(0xFF38BDF8) // Sky Blue
+                                                    ScoringCalculator.AccuracyType.MISS -> Color(0xFFF43F5E) // Red
+                                                    ScoringCalculator.AccuracyType.CANCELED -> Color(0xFFF59E0B) // Amber
                                                     null -> MaterialTheme.colorScheme.surface
                                                 }
 
                                                 val textColor = when (accuracyType) {
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.OUTCOME -> Color.Black
+                                                    ScoringCalculator.AccuracyType.OUTCOME -> Color.Black
                                                     null -> MaterialTheme.colorScheme.onSurface
                                                     else -> Color.White
                                                 }
 
                                                 val label = when (accuracyType) {
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.EXACT -> "Exact (3 Pts)"
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.MARGIN -> "Margin (2 Pts)"
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.OUTCOME -> "Outcome (1 Pt)"
-                                                    com.example.footballpredict.data.scoring.ScoringCalculator.AccuracyType.MISS -> "Miss (0 Pts)"
+                                                    ScoringCalculator.AccuracyType.EXACT -> "Exact (3 Pts)"
+                                                    ScoringCalculator.AccuracyType.MARGIN -> "Margin (2 Pts)"
+                                                    ScoringCalculator.AccuracyType.OUTCOME -> "Outcome (1 Pt)"
+                                                    ScoringCalculator.AccuracyType.MISS -> "Miss (0 Pts)"
+                                                    ScoringCalculator.AccuracyType.CANCELED -> "Canceled (0 Pts)"
                                                     null -> "Pending"
                                                 }
 
@@ -701,12 +737,28 @@ fun StandingsScreen(
                                 showScanDialog = false
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Paste Sync Payload", fontSize = 11.sp)
+                    }
+
+                    Button(
+                        onClick = { showWifiReceiveDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("standings_wifi_direct_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7), contentColor = Color.White)
+                    ) {
+                        Icon(Icons.Default.Wifi, contentDescription = "Receive via Wi-Fi Direct", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Receive via Wi-Fi Direct", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             },
@@ -718,7 +770,97 @@ fun StandingsScreen(
         )
     }
 
-    // 2. Match Scores Dialog (3rd Attached Picture - SCORES button)
+    if (showWifiReceiveDialog) {
+        WifiDirectReceiveDialog(
+            title = "Receive Results via Wi-Fi Direct",
+            subtitle = "Keep this screen open while the Admin sends live results & standings.",
+            serviceLabel = "Unbeaten-Standings",
+            onDismiss = { showWifiReceiveDialog = false },
+            onDataReceived = { raw ->
+                viewModel.processScannedAdminResultsQr(raw)
+                showWifiReceiveDialog = false
+                showScanDialog = false
+            }
+        )
+    }
+
+    if (showExportShareDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportShareDialog = false },
+            title = { Text("Export & Share GW $activeMatchweek Standings", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            val pdfUri = viewModel.exportStandingsPdfUri(context, rankedLeaderboard)
+                            if (pdfUri != null) {
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/pdf"
+                                    putExtra(Intent.EXTRA_STREAM, pdfUri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share Standings PDF"))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("standings_export_pdf_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107), contentColor = Color.Black)
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Export Standings PDF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = {
+                            coroutineScope.launch {
+                                val fncUri = viewModel.exportStandingsFncFileUri(context)
+                                if (fncUri != null) {
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/json"
+                                        putExtra(Intent.EXTRA_STREAM, fncUri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Share Standings .fnc File"))
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("standings_export_fnc_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Share Standings .fnc File", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    HorizontalDivider()
+
+                    WifiDirectSendPanel(
+                        payloadJson = standingsSharePayloadJson,
+                        transferLabel = "GW $activeMatchweek Standings"
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExportShareDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
+    // 2. Match Scores Dialog (SCORES button)
     if (showScoresDialog) {
         val fixturesList = fixturesForStandings
         val resultMap = remember(fixturesList) {
@@ -728,9 +870,16 @@ fun StandingsScreen(
         }
         val statusMap = remember(fixturesList) {
             mutableStateOf(
-                fixturesList.associate { it.fixtureId to (it.homeScore != null) }.toMutableMap()
+                fixturesList.associate { it.fixtureId to (it.homeScore != null && !it.isCanceled) }.toMutableMap()
             )
         }
+        val canceledMap = remember(fixturesList) {
+            mutableStateOf(
+                fixturesList.associate { it.fixtureId to it.isCanceled }.toMutableMap()
+            )
+        }
+
+        val resolvedCount = statusMap.value.entries.count { it.value || canceledMap.value[it.key] == true }
 
         AlertDialog(
             onDismissRequest = { showScoresDialog = false },
@@ -743,7 +892,11 @@ fun StandingsScreen(
                 ) {
                     Column {
                         Text("Enter Match Scores", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("Enter match scores (${statusMap.value.values.count { it }}/${fixturesList.size} Full-Time)", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            "Enter match scores ($resolvedCount/${fixturesList.size} Resolved)",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.outline
+                        )
                     }
                     TextButton(onClick = { showScoresDialog = false }) { Text("✕") }
                 }
@@ -763,8 +916,13 @@ fun StandingsScreen(
                         Button(
                             onClick = {
                                 val newStatus = statusMap.value.toMutableMap()
-                                fixturesList.forEach { newStatus[it.fixtureId] = true }
+                                val newCanceled = canceledMap.value.toMutableMap()
+                                fixturesList.forEach {
+                                    newStatus[it.fixtureId] = true
+                                    newCanceled[it.fixtureId] = false
+                                }
                                 statusMap.value = newStatus
+                                canceledMap.value = newCanceled
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
@@ -777,8 +935,13 @@ fun StandingsScreen(
                         OutlinedButton(
                             onClick = {
                                 val newStatus = statusMap.value.toMutableMap()
-                                fixturesList.forEach { newStatus[it.fixtureId] = false }
+                                val newCanceled = canceledMap.value.toMutableMap()
+                                fixturesList.forEach {
+                                    newStatus[it.fixtureId] = false
+                                    newCanceled[it.fixtureId] = false
+                                }
                                 statusMap.value = newStatus
+                                canceledMap.value = newCanceled
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(10.dp),
@@ -793,7 +956,7 @@ fun StandingsScreen(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "Standings calculate only for finished (Full-Time) matches. Pending fixtures are not scored as 0-0.",
+                            text = "Standings calculate for Full-Time matches. Canceled matches award 0 points to every predictor; Pending fixtures are skipped.",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(10.dp)
@@ -802,10 +965,9 @@ fun StandingsScreen(
 
                     fixturesList.forEach { fixture ->
                         val fId = fixture.fixtureId
-                        val isFullTime = statusMap.value[fId] == true
-                        val (hS, aS) = resultMap.value[fId] ?: (0 to 0)
-                        var hScore by remember(hS) { mutableStateOf(hS) }
-                        var aScore by remember(aS) { mutableStateOf(aS) }
+                        val isCanceled = canceledMap.value[fId] == true
+                        val isFullTime = !isCanceled && statusMap.value[fId] == true
+                        val (hScore, aScore) = resultMap.value[fId] ?: (0 to 0)
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -823,19 +985,28 @@ fun StandingsScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("SAT 5:00 PM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
+                                    Text("MW ${fixture.matchweek} • ${fixture.homeTeamShort} vs ${fixture.awayTeamShort}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
                                     Surface(
-                                        color = if (isFullTime) Color(0xFF00C853) else MaterialTheme.colorScheme.surfaceVariant,
+                                        color = when {
+                                            isCanceled -> Color(0xFFF59E0B)
+                                            isFullTime -> Color(0xFF00C853)
+                                            else -> MaterialTheme.colorScheme.surfaceVariant
+                                        },
                                         shape = RoundedCornerShape(8.dp),
                                         modifier = Modifier.clickable {
+                                            canceledMap.value = canceledMap.value.toMutableMap().apply { put(fId, false) }
                                             statusMap.value = statusMap.value.toMutableMap().apply { put(fId, !isFullTime) }
                                         }
                                     ) {
                                         Text(
-                                            text = if (isFullTime) "FULL-TIME" else "PENDING",
+                                            text = when {
+                                                isCanceled -> "CANCELED (0 PTS)"
+                                                isFullTime -> "FULL-TIME"
+                                                else -> "PENDING"
+                                            },
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isFullTime) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = if (isFullTime || isCanceled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
@@ -862,15 +1033,23 @@ fun StandingsScreen(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    ScoreStepperSmall(value = hScore, onValueChange = {
-                                        hScore = it
-                                        resultMap.value = resultMap.value.toMutableMap().apply { put(fId, hScore to aScore) }
-                                    })
+                                    ScoreStepperSmall(
+                                        value = hScore,
+                                        enabled = !isCanceled,
+                                        onValueChange = { newH ->
+                                            resultMap.value = resultMap.value.toMutableMap().apply { put(fId, newH to aScore) }
+                                            statusMap.value = statusMap.value.toMutableMap().apply { put(fId, true) }
+                                        }
+                                    )
                                     Text(" : ", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    ScoreStepperSmall(value = aScore, onValueChange = {
-                                        aScore = it
-                                        resultMap.value = resultMap.value.toMutableMap().apply { put(fId, hScore to aScore) }
-                                    })
+                                    ScoreStepperSmall(
+                                        value = aScore,
+                                        enabled = !isCanceled,
+                                        onValueChange = { newA ->
+                                            resultMap.value = resultMap.value.toMutableMap().apply { put(fId, hScore to newA) }
+                                            statusMap.value = statusMap.value.toMutableMap().apply { put(fId, true) }
+                                        }
+                                    )
                                 }
 
                                 // Quick preset pills
@@ -880,18 +1059,46 @@ fun StandingsScreen(
                                 ) {
                                     listOf("1 - 0", "2 - 0", "2 - 1", "3 - 1", "3 - 0", "1 - 1").forEach { preset ->
                                         OutlinedButton(
+                                            enabled = !isCanceled,
                                             onClick = {
                                                 val parts = preset.split("-")
-                                                hScore = parts[0].trim().toInt()
-                                                aScore = parts[1].trim().toInt()
-                                                resultMap.value = resultMap.value.toMutableMap().apply { put(fId, hScore to aScore) }
+                                                val pH = parts[0].trim().toInt()
+                                                val pA = parts[1].trim().toInt()
+                                                resultMap.value = resultMap.value.toMutableMap().apply { put(fId, pH to pA) }
                                                 statusMap.value = statusMap.value.toMutableMap().apply { put(fId, true) }
+                                                canceledMap.value = canceledMap.value.toMutableMap().apply { put(fId, false) }
                                             },
                                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(preset, fontSize = 10.sp)
                                         }
                                     }
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        val nextCanceled = !isCanceled
+                                        canceledMap.value = canceledMap.value.toMutableMap().apply { put(fId, nextCanceled) }
+                                        if (nextCanceled) {
+                                            statusMap.value = statusMap.value.toMutableMap().apply { put(fId, false) }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("match_canceled_button_${fId}"),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (isCanceled) Color(0xFFF59E0B) else Color.Transparent,
+                                        contentColor = if (isCanceled) Color.White else Color(0xFFF59E0B)
+                                    ),
+                                    border = BorderStroke(1.dp, Color(0xFFF59E0B))
+                                ) {
+                                    Text(
+                                        text = if (isCanceled) "Match Canceled (0 Pts) ✓" else "Match Canceled",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp
+                                    )
                                 }
                             }
                         }
@@ -902,9 +1109,16 @@ fun StandingsScreen(
                 Button(
                     onClick = {
                         showScoresDialog = false
-                        viewModel.saveMatchScoresAndCalculateStandingsLocally(resultMap.value, statusMap.value)
+                        viewModel.saveMatchScoresAndCalculateStandingsLocally(
+                            resultMap = resultMap.value,
+                            statusMap = statusMap.value,
+                            canceledMap = canceledMap.value
+                        )
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("standings_calculate_button"),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -919,17 +1133,18 @@ fun StandingsScreen(
 @Composable
 fun ScoreStepperSmall(
     value: Int,
+    enabled: Boolean = true,
     onValueChange: (Int) -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        IconButton(onClick = { if (value > 0) onValueChange(value - 1) }, modifier = Modifier.size(28.dp)) {
+        IconButton(onClick = { if (value > 0) onValueChange(value - 1) }, enabled = enabled, modifier = Modifier.size(32.dp)) {
             Text("-", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Text(text = value.toString(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        IconButton(onClick = { onValueChange(value + 1) }, modifier = Modifier.size(28.dp)) {
+        IconButton(onClick = { onValueChange(value + 1) }, enabled = enabled, modifier = Modifier.size(32.dp)) {
             Text("+", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
     }

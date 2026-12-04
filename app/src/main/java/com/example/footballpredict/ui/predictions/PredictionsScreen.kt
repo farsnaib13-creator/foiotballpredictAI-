@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,10 +58,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.footballpredict.data.api.PremierLeagueApiRepository
 import com.example.footballpredict.data.db.FixtureWithTeams
+import com.example.footballpredict.ui.transfer.WifiDirectReceiveDialog
+import com.example.footballpredict.ui.transfer.WifiDirectSendPanel
 import coil.compose.AsyncImage
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,6 +116,7 @@ fun PredictionsScreen(
     onNavigateToStandings: () -> Unit
 ) {
     val context = LocalContext.current
+    val selectedMatchweek by viewModel.selectedMatchweek.collectAsState()
     val fixtures by viewModel.fixtures.collectAsState()
     val predictorIdentity by viewModel.predictorIdentity.collectAsState()
     val predictionError by viewModel.predictionError.collectAsState()
@@ -119,10 +124,19 @@ fun PredictionsScreen(
     val animatedQrBitmaps by viewModel.animatedQrBitmaps.collectAsState()
     val singleQrBitmap by viewModel.singleQrBitmap.collectAsState()
     val isAdminLocked by viewModel.isAdminLocked.collectAsState()
+    val adminLockedAt by viewModel.adminLockedAt.collectAsState()
+    val lastSubmissionPayloadJson by viewModel.lastSubmissionPayloadJson.collectAsState()
+    val lastLockedUsername by viewModel.lastLockedUsername.collectAsState()
 
-    var usernameInput by remember(predictorIdentity) { mutableStateOf(predictorIdentity) }
+    var usernameInput by remember { mutableStateOf(predictorIdentity) }
+    LaunchedEffect(predictorIdentity) {
+        if (usernameInput != predictorIdentity) {
+            usernameInput = predictorIdentity
+        }
+    }
     var showTransferModal by remember { mutableStateOf(false) }
     var showMatchesScanner by remember { mutableStateOf(false) }
+    var showWifiReceiveDialog by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -133,6 +147,7 @@ fun PredictionsScreen(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(predictionError) {
         predictionError?.let {
@@ -170,7 +185,8 @@ fun PredictionsScreen(
                         enabled = !isAdminLocked,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp),
+                            .height(54.dp)
+                            .testTag("predictions_lock_button"),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -192,14 +208,23 @@ fun PredictionsScreen(
                 .padding(innerPadding)
         ) {
             GameweekHeader(
+                matchweek = selectedMatchweek,
                 onImportFileClick = { filePickerLauncher.launch(arrayOf("application/json", "*/*")) },
-                onScanQrClick = { showMatchesScanner = true }
+                onScanQrClick = { showMatchesScanner = true },
+                onWifiDirectClick = { showWifiReceiveDialog = true }
             )
 
             if (isAdminLocked) {
+                val lockTimeText = remember(adminLockedAt) {
+                    adminLockedAt?.let {
+                        SimpleDateFormat("MMM dd, yyyy • HH:mm:ss", Locale.getDefault()).format(Date(it))
+                    }
+                }
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("predictions_admin_lock_banner")
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -207,12 +232,22 @@ fun PredictionsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                        Text(
-                            text = "🔒 Predictions Locked by Admin: Official sync received. Modifications, deletions, and additions are disabled.",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        Column {
+                            Text(
+                                text = "🔒 Predictions Locked by Admin for MW $selectedMatchweek",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = buildString {
+                                    append("Official sync received. Adding, editing, and deleting picks are disabled until the next matchweek.")
+                                    if (lockTimeText != null) append("\nLocked at: $lockTimeText")
+                                },
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
                     }
                 }
             }
@@ -245,11 +280,14 @@ fun PredictionsScreen(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 TextButton(
+                                    enabled = !isAdminLocked,
                                     onClick = {
-                                        val randomNum = (100..999).random()
-                                        val generatedName = "UBmanager$randomNum"
-                                        usernameInput = generatedName
-                                        viewModel.updatePredictorIdentity(generatedName)
+                                        if (!isAdminLocked) {
+                                            val randomNum = (100..999).random()
+                                            val generatedName = "UBmanager$randomNum"
+                                            usernameInput = generatedName
+                                            viewModel.updatePredictorIdentity(generatedName)
+                                        }
                                     }
                                 ) {
                                     Text("✨ Quick Demo Fill", fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -266,7 +304,9 @@ fun PredictionsScreen(
                                 },
                                 enabled = !isAdminLocked,
                                 label = { Text("Username (e.g. @username)") },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("predictions_username_input"),
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -304,12 +344,27 @@ fun PredictionsScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Button(
                                     onClick = { showMatchesScanner = true },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("SCAN MATCHES QR FROM ADMIN", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                                Button(
+                                    onClick = { showWifiReceiveDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("predictions_empty_wifi_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7), contentColor = Color.White)
+                                ) {
+                                    Icon(Icons.Default.Wifi, contentDescription = "Receive via Wi-Fi Direct", modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("RECEIVE VIA WI-FI DIRECT", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -357,14 +412,36 @@ fun PredictionsScreen(
         )
     }
 
+    if (showWifiReceiveDialog) {
+        WifiDirectReceiveDialog(
+            title = "Receive Matches via Wi-Fi Direct",
+            subtitle = "Keep this screen open while the Admin sends Gameweek fixtures.",
+            serviceLabel = "Unbeaten-Matches",
+            onDismiss = { showWifiReceiveDialog = false },
+            onDataReceived = { raw ->
+                viewModel.updateFixturesFromQr(raw)
+                showWifiReceiveDialog = false
+            }
+        )
+    }
+
     if (showTransferModal && submissionQrBitmap != null) {
         PredictionTransferModal(
-            username = usernameInput,
+            username = lastLockedUsername ?: usernameInput,
             animatedBitmaps = animatedQrBitmaps,
             singleBitmap = singleQrBitmap,
+            payloadJson = lastSubmissionPayloadJson,
             onDismiss = {
                 showTransferModal = false
                 viewModel.dismissQrDialog()
+            },
+            onMarkSharedAndDone = {
+                viewModel.markLastSubmissionSharedToAdmin()
+                showTransferModal = false
+                viewModel.dismissQrDialog()
+            },
+            onWifiTransferSuccess = {
+                viewModel.markLastSubmissionSharedToAdmin()
             },
             onShareFile = {
                 val uri = viewModel.exportPredictionFileUri(context)
@@ -378,9 +455,20 @@ fun PredictionsScreen(
                 }
             },
             onCopyData = {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Prediction Data", "FP_SUB_DATA")
-                clipboard.setPrimaryClip(clip)
+                val payload = lastSubmissionPayloadJson
+                if (!payload.isNullOrBlank()) {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val clip = ClipData.newPlainText("Prediction Data", payload)
+                    clipboard.setPrimaryClip(clip)
+                    viewModel.markLastSubmissionSharedToAdmin()
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar("Copied prediction payload to clipboard & marked shared.")
+                    }
+                } else {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar("Lock predictions first to copy payload.")
+                    }
+                }
             }
         )
     }
@@ -388,8 +476,10 @@ fun PredictionsScreen(
 
 @Composable
 fun GameweekHeader(
+    matchweek: Int,
     onImportFileClick: () -> Unit,
-    onScanQrClick: () -> Unit
+    onScanQrClick: () -> Unit,
+    onWifiDirectClick: () -> Unit
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surfaceVariant
     val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -411,7 +501,7 @@ fun GameweekHeader(
             ) {
                 Column {
                     Text(
-                        text = "PREMIER LEAGUE • MATCHDAY 11",
+                        text = "UNBEATEN • MATCHWEEK $matchweek",
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         color = contentColor
@@ -426,30 +516,49 @@ fun GameweekHeader(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Button(
                     onClick = onScanQrClick,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                 ) {
                     Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.White)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Scan Matches QR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Scan QR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 Button(
                     onClick = onImportFileClick,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color.White)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Import Matches File", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Import File", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
+                Button(
+                    onClick = onWifiDirectClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("predictions_header_wifi_button"),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
+                ) {
+                    Icon(Icons.Default.Wifi, contentDescription = "Wi-Fi Direct", modifier = Modifier.size(14.dp), tint = Color.White)
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("Wi-Fi Direct", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -608,7 +717,10 @@ fun FixturePredictionCard(
                         }
                     },
                     enabled = !isLocked,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("fixture_set_button_${fixture.fixtureId}"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
@@ -676,7 +788,10 @@ fun PredictionTransferModal(
     username: String,
     animatedBitmaps: List<Bitmap>,
     singleBitmap: Bitmap?,
+    payloadJson: String? = null,
     onDismiss: () -> Unit,
+    onMarkSharedAndDone: () -> Unit = onDismiss,
+    onWifiTransferSuccess: () -> Unit = {},
     onShareFile: () -> Unit,
     onCopyData: () -> Unit
 ) {
@@ -726,7 +841,7 @@ fun PredictionTransferModal(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "Receiver scans this QR to take data",
+                    text = if (selectedTab == 3) "Send directly to Admin or peer via Wi-Fi Direct" else "Receiver scans this QR to take data",
                     fontSize = 11.sp,
                     color = Color.Gray,
                     textAlign = TextAlign.Center
@@ -742,110 +857,124 @@ fun PredictionTransferModal(
                     FilterChip(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        label = { Text("Animated (${animatedBitmaps.size})", fontSize = 11.sp) }
+                        label = { Text("Anim (${animatedBitmaps.size})", fontSize = 10.sp) }
                     )
                     FilterChip(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        label = { Text("Single QR", fontSize = 11.sp) }
+                        label = { Text("Single", fontSize = 10.sp) }
                     )
                     FilterChip(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        label = { Text("File", fontSize = 11.sp) }
+                        label = { Text("File", fontSize = 10.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        modifier = Modifier.testTag("predictions_wifi_tab"),
+                        label = { Text("Wi-Fi", fontSize = 10.sp) }
                     )
                 }
 
-                if (selectedTab == 0) {
-                    Surface(
-                        color = Color(0xFF1E293B),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(modifier = Modifier.size(8.dp).background(Color(0xFF00C853), RoundedCornerShape(50)))
-                            Text(
-                                text = "Frame ${(currentFrameIndex % maxOf(1, animatedBitmaps.size)) + 1} of ${animatedBitmaps.size} • Ultra-Fast Scan",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFCBD5E1)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.size(240.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize().padding(12.dp)
-                    ) {
-                        val displayBmp = when (selectedTab) {
-                            0 -> if (animatedBitmaps.isNotEmpty()) animatedBitmaps[currentFrameIndex % animatedBitmaps.size] else singleBitmap
-                            1 -> singleBitmap
-                            else -> singleBitmap
-                        }
-
-                        displayBmp?.let {
-                            Image(
-                                bitmap = it.asImageBitmap(),
-                                contentDescription = "QR Code",
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } ?: Text("Generating...", color = Color.Black)
-                    }
-                }
-
-                if (selectedTab == 0 && animatedBitmaps.size > 1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { currentFrameIndex = (currentFrameIndex - 1 + animatedBitmaps.size) % animatedBitmaps.size }) {
-                            Icon(Icons.Default.FastRewind, contentDescription = "Prev Frame", tint = Color.White)
-                        }
-                        IconButton(
-                            onClick = { isPlaying = !isPlaying },
-                            modifier = Modifier
-                                .background(Color(0xFF38BDF8), RoundedCornerShape(50))
-                                .size(42.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = "Play/Pause",
-                                tint = Color.Black
-                            )
-                        }
-                        IconButton(onClick = { currentFrameIndex = (currentFrameIndex + 1) % animatedBitmaps.size }) {
-                            Icon(Icons.Default.FastForward, contentDescription = "Next Frame", tint = Color.White)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
+                if (selectedTab == 3) {
+                    WifiDirectSendPanel(
+                        payloadJson = payloadJson,
+                        transferLabel = if (username.startsWith("@")) username else "@$username",
+                        onTransferSuccess = { onWifiTransferSuccess() }
+                    )
+                } else {
+                    if (selectedTab == 0) {
                         Surface(
-                            color = Color(0xFF334155),
-                            shape = RoundedCornerShape(8.dp)
+                            color = Color(0xFF1E293B),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                text = "⏱ 1.2s",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF38BDF8),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(modifier = Modifier.size(8.dp).background(Color(0xFF00C853), RoundedCornerShape(50)))
+                                Text(
+                                    text = "Frame ${(currentFrameIndex % maxOf(1, animatedBitmaps.size)) + 1} of ${animatedBitmaps.size} • Ultra-Fast Scan",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                         }
                     }
-                    Text(
-                        text = "Predictors just point their camera at this screen — the scanner captures frames automatically in seconds!",
-                        fontSize = 10.sp,
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center
-                    )
+
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.size(240.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize().padding(12.dp)
+                        ) {
+                            val displayBmp = when (selectedTab) {
+                                0 -> if (animatedBitmaps.isNotEmpty()) animatedBitmaps[currentFrameIndex % animatedBitmaps.size] else singleBitmap
+                                1 -> singleBitmap
+                                else -> singleBitmap
+                            }
+
+                            displayBmp?.let {
+                                Image(
+                                    bitmap = it.asImageBitmap(),
+                                    contentDescription = "QR Code",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } ?: Text("Generating...", color = Color.Black)
+                        }
+                    }
+
+                    if (selectedTab == 0 && animatedBitmaps.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { currentFrameIndex = (currentFrameIndex - 1 + animatedBitmaps.size) % animatedBitmaps.size }) {
+                                Icon(Icons.Default.FastRewind, contentDescription = "Prev Frame", tint = Color.White)
+                            }
+                            IconButton(
+                                onClick = { isPlaying = !isPlaying },
+                                modifier = Modifier
+                                    .background(Color(0xFF38BDF8), RoundedCornerShape(50))
+                                    .size(42.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = Color.Black
+                                )
+                            }
+                            IconButton(onClick = { currentFrameIndex = (currentFrameIndex + 1) % animatedBitmaps.size }) {
+                                Icon(Icons.Default.FastForward, contentDescription = "Next Frame", tint = Color.White)
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                color = Color(0xFF334155),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "⏱ 1.2s",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF38BDF8),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Predictors just point their camera at this screen — the scanner captures frames automatically in seconds!",
+                            fontSize = 10.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 Row(
@@ -872,13 +1001,28 @@ fun PredictionTransferModal(
                     }
                 }
 
-                Button(
-                    onClick = onDismiss,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF64748B), contentColor = Color.White)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Keep Unshared", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = onMarkSharedAndDone,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("predictions_mark_shared_done"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853), contentColor = Color.White)
+                    ) {
+                        Text("Shared & Done", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
         },

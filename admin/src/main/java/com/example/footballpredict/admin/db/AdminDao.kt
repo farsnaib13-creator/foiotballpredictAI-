@@ -39,6 +39,27 @@ interface AdminDao {
     @Query("SELECT * FROM admin_predictions WHERE matchweek = :matchweek ORDER BY submittedAtTimestamp DESC")
     fun getPredictionsForMatchweek(matchweek: Int): Flow<List<AdminPredictionEntity>>
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFixtures(fixtures: List<AdminFixtureEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFixture(fixture: AdminFixtureEntity)
+
+    @Query("SELECT * FROM admin_fixtures WHERE matchweek = :matchweek ORDER BY id ASC")
+    fun getFixturesForMatchweek(matchweek: Int): Flow<List<AdminFixtureEntity>>
+
+    @Query("DELETE FROM admin_fixtures WHERE id = :fixtureId")
+    suspend fun deleteFixtureById(fixtureId: Int)
+
+    @Query("DELETE FROM admin_fixtures WHERE matchweek = :matchweek")
+    suspend fun deleteFixturesForMatchweek(matchweek: Int)
+
+    @Query("DELETE FROM admin_match_results WHERE matchweek = :matchweek")
+    suspend fun deleteMatchResultsForMatchweek(matchweek: Int)
+
+    @Query("UPDATE admin_predictions SET isDuplicateUsername = 1 WHERE matchweek = :matchweek AND LOWER(baseUsername) = LOWER(:baseUsername)")
+    suspend fun markDuplicateBaseUsername(matchweek: Int, baseUsername: String)
+
     @Query("SELECT * FROM admin_match_results WHERE matchweek = :matchweek")
     fun getMatchResultsForMatchweek(matchweek: Int): Flow<List<AdminMatchResultEntity>>
 

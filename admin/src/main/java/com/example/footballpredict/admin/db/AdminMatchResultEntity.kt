@@ -8,5 +8,6 @@ data class AdminMatchResultEntity(
     @PrimaryKey val fixtureId: Int,
     val matchweek: Int,
     val homeScore: Int,
-    val awayScore: Int
+    val awayScore: Int,
+    val isCanceled: Boolean = false
 )

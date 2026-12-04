@@ -33,10 +33,12 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.*
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.footballpredict.ui.transfer.WifiDirectReceiveDialog
+import com.example.footballpredict.ui.transfer.WifiDirectSendPanel
 import com.example.footballpredict.util.AllPicksPdfGenerator
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
@@ -68,26 +73,45 @@ fun MyPicksScreen(
     viewModel: MyPicksViewModel
 ) {
     val context = LocalContext.current
+    val activeMatchweek by viewModel.activeMatchweek.collectAsState()
     val participantPredictions by viewModel.participantPredictions.collectAsState()
     val currentUsername by viewModel.currentUsername.collectAsState()
     val scanMessage by viewModel.scanMessage.collectAsState()
     val animatedQrBitmaps by viewModel.animatedQrBitmaps.collectAsState()
     val singleQrBitmap by viewModel.singleQrBitmap.collectAsState()
-    val isAdminLocked by com.example.footballpredict.data.settings.AppSettings.isAdminLocked.collectAsState()
+    val allPicksPayloadJson by viewModel.allPicksPayloadJson.collectAsState()
+    val isAdminLocked by viewModel.isAdminLocked.collectAsState()
+    val adminLockedAt by viewModel.adminLockedAt.collectAsState()
 
     val localDeviceId = remember { viewModel.localDeviceId }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val sortedParticipantPredictions = remember(participantPredictions, currentUsername, localDeviceId) {
-        participantPredictions.sortedWith(
-            compareByDescending<com.example.footballpredict.data.db.ParticipantPredictionEntity> {
-                it.deviceId == localDeviceId || it.username.equals(currentUsername, ignoreCase = true)
-            }.thenBy { it.username }
-        )
+    val sortedParticipantPredictions = remember(participantPredictions, localDeviceId, searchQuery) {
+        participantPredictions
+            .filter { item ->
+                searchQuery.isBlank() ||
+                    item.username.contains(searchQuery, ignoreCase = true) ||
+                    item.predictionsJson.contains(searchQuery, ignoreCase = true)
+            }
+            .sortedWith(
+                compareByDescending<com.example.footballpredict.data.db.ParticipantPredictionEntity> {
+                    it.deviceId == localDeviceId
+                }.thenBy { it.username }
+            )
+    }
+
+    val duplicateBaseNames = remember(participantPredictions) {
+        participantPredictions
+            .groupingBy { it.username.substringBefore(" (").trim().lowercase() }
+            .eachCount()
+            .filter { it.value > 1 }
+            .keys
     }
 
     var showScannerDialog by remember { mutableStateOf(false) }
     var showReceiveOptionsDialog by remember { mutableStateOf(false) }
     var showTransferModal by remember { mutableStateOf(false) }
+    var showWifiReceiveDialog by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -129,12 +153,32 @@ fun MyPicksScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "All picks",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "All picks • GW $activeMatchweek",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (isAdminLocked) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "🔒 ADMIN LOCKED",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -143,7 +187,7 @@ fun MyPicksScreen(
                         // EXPORT Button (Yellow/Gold) - Exports real A4 PDF
                         Button(
                             onClick = {
-                                val pdfUri = AllPicksPdfGenerator.generateAllPicksPdf(context, 11, participantPredictions)
+                                val pdfUri = AllPicksPdfGenerator.generateAllPicksPdf(context, activeMatchweek, participantPredictions)
                                 if (pdfUri != null) {
                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                         type = "application/pdf"
@@ -173,7 +217,10 @@ fun MyPicksScreen(
                                 viewModel.generateAllPicksQrData()
                                 showTransferModal = true
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("mypicks_share_button"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107), contentColor = Color.Black)
@@ -186,7 +233,10 @@ fun MyPicksScreen(
                         // RECEIVE Button (Blue/Primary) - opens choice dialog
                         Button(
                             onClick = { showReceiveOptionsDialog = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("mypicks_receive_button"),
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)
@@ -199,15 +249,34 @@ fun MyPicksScreen(
                 }
             }
 
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search username or team in All Picks...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Picks") },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear Search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("mypicks_search_input")
+            )
+
             Text(
-                text = "LOCKED PREDICTIONS (${participantPredictions.size} PLAYERS)",
+                text = "SAVED PREDICTIONS (${sortedParticipantPredictions.size} / ${participantPredictions.size} PLAYERS)",
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.primary,
                 letterSpacing = 1.sp
             )
 
-            if (participantPredictions.isEmpty()) {
+            if (sortedParticipantPredictions.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -215,7 +284,7 @@ fun MyPicksScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No locked predictions yet.\nMake predictions in the Predictions tab and lock them!",
+                        text = if (searchQuery.isNotBlank()) "No predictions match '$searchQuery'." else "No saved predictions yet.\nMake predictions in the Matches tab and lock them!",
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp)
@@ -230,8 +299,11 @@ fun MyPicksScreen(
                         val initials = remember(item.username) {
                             item.username.take(2).uppercase()
                         }
-                        val isYou = remember(item.username, item.deviceId, currentUsername, localDeviceId) {
-                            item.deviceId == localDeviceId || item.username.equals(currentUsername, ignoreCase = true)
+                        val isThisDevice = remember(item.deviceId, localDeviceId) {
+                            item.deviceId == localDeviceId
+                        }
+                        val isDupName = remember(item.username, duplicateBaseNames) {
+                            item.username.substringBefore(" (").trim().lowercase() in duplicateBaseNames
                         }
 
                         val parsedPredictions = remember(item.predictionsJson) {
@@ -256,7 +328,7 @@ fun MyPicksScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (isYou) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
+                                containerColor = if (isThisDevice) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                         ) {
@@ -277,7 +349,7 @@ fun MyPicksScreen(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Surface(
-                                            color = if (isYou) Color(0xFFFFC107) else MaterialTheme.colorScheme.primaryContainer,
+                                            color = if (isThisDevice) Color(0xFFFFC107) else MaterialTheme.colorScheme.primaryContainer,
                                             shape = CircleShape,
                                             modifier = Modifier.size(36.dp)
                                         ) {
@@ -286,42 +358,91 @@ fun MyPicksScreen(
                                                     text = initials,
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 13.sp,
-                                                    color = if (isYou) Color.Black else MaterialTheme.colorScheme.onPrimaryContainer
+                                                    color = if (isThisDevice) Color.Black else MaterialTheme.colorScheme.onPrimaryContainer
                                                 )
                                             }
                                         }
-                                        Text(
-                                            text = "@${item.username}",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false)
-                                        )
-                                        if (isYou) {
-                                            Surface(
-                                                color = Color(0xFFFFC107),
-                                                shape = RoundedCornerShape(6.dp)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "@${item.username}",
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 15.sp,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.padding(top = 2.dp)
                                             ) {
-                                                Text(
-                                                    text = "YOU",
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp,
-                                                    color = Color.Black,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
+                                                if (isThisDevice) {
+                                                    Surface(
+                                                        color = Color(0xFFFFC107),
+                                                        shape = RoundedCornerShape(6.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "THIS DEVICE",
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 9.sp,
+                                                            color = Color.Black,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Surface(
+                                                    color = when {
+                                                        isAdminLocked -> MaterialTheme.colorScheme.errorContainer
+                                                        item.isSharedToAdmin -> Color(0xFF0284C7)
+                                                        else -> Color(0xFF00C853)
+                                                    },
+                                                    shape = RoundedCornerShape(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = when {
+                                                            isAdminLocked -> "ADMIN LOCKED"
+                                                            item.isSharedToAdmin -> "SHARED • LOCKED"
+                                                            else -> "UNSHARED"
+                                                        },
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.sp,
+                                                        color = if (isAdminLocked) MaterialTheme.colorScheme.onErrorContainer else Color.White,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                                if (isDupName) {
+                                                    Surface(
+                                                        color = Color(0xFFF59E0B),
+                                                        shape = RoundedCornerShape(6.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "ID: ${item.deviceId.takeLast(4).uppercase()}",
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 9.sp,
+                                                            color = Color.Black,
+                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
 
-                                    if (!isAdminLocked) {
+                                    if (!isAdminLocked && !item.isSharedToAdmin) {
                                         IconButton(
                                             onClick = { viewModel.deletePrediction(item.id) },
-                                            modifier = Modifier.size(32.dp)
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .testTag("mypicks_delete_button_${item.id}")
                                         ) {
                                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
                                         }
+                                    } else {
+                                        Icon(
+                                            Icons.Default.Lock,
+                                            contentDescription = "Locked",
+                                            tint = MaterialTheme.colorScheme.outline,
+                                            modifier = Modifier.padding(horizontal = 12.dp).size(18.dp)
+                                        )
                                     }
                                 }
 
@@ -388,13 +509,32 @@ fun MyPicksScreen(
                             showReceiveOptionsDialog = false
                             filePickerLauncher.launch(arrayOf("application/json", "*/*"))
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                     ) {
                         Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Import .fnc Prediction File", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    Button(
+                        onClick = {
+                            showReceiveOptionsDialog = false
+                            showWifiReceiveDialog = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("mypicks_receive_wifi_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7), contentColor = Color.White)
+                    ) {
+                        Icon(Icons.Default.Wifi, contentDescription = "Receive via Wi-Fi Direct", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Receive via Wi-Fi Direct", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             },
@@ -406,12 +546,33 @@ fun MyPicksScreen(
         )
     }
 
+    if (showWifiReceiveDialog) {
+        WifiDirectReceiveDialog(
+            title = "Receive Picks via Wi-Fi Direct",
+            subtitle = "Keep this screen open while the sender transmits picks or Admin sync.",
+            serviceLabel = "Unbeaten-AllPicks",
+            onDismiss = { showWifiReceiveDialog = false },
+            onDataReceived = { raw ->
+                viewModel.processAdminSyncQr(raw)
+                showWifiReceiveDialog = false
+            }
+        )
+    }
+
     if (showTransferModal) {
         PredictionTransferModal(
-            username = "AllPicks_Summary",
+            username = "DevicePicks_GW$activeMatchweek",
             animatedBitmaps = animatedQrBitmaps,
             singleBitmap = singleQrBitmap,
+            payloadJson = allPicksPayloadJson ?: viewModel.buildAllPicksJsonString(),
             onDismiss = { showTransferModal = false },
+            onMarkSharedAndDone = {
+                viewModel.markDevicePredictionsSharedToAdmin()
+                showTransferModal = false
+            },
+            onWifiTransferSuccess = {
+                viewModel.markDevicePredictionsSharedToAdmin()
+            },
             onShareFile = {
                 val uri = viewModel.exportAllPicksFileUri(context)
                 uri?.let {
@@ -420,13 +581,18 @@ fun MyPicksScreen(
                         putExtra(Intent.EXTRA_STREAM, it)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(intent, "Share All Picks FNC File"))
+                    context.startActivity(Intent.createChooser(intent, "Share Predictions FNC File"))
                 }
             },
             onCopyData = {
+                val payload = allPicksPayloadJson ?: viewModel.buildAllPicksJsonString()
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("All Picks Data", "FP_ALL_PICKS")
+                val clip = ClipData.newPlainText("All Picks Data", payload)
                 clipboard.setPrimaryClip(clip)
+                viewModel.markDevicePredictionsSharedToAdmin()
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Copied predictions payload & marked shared to Admin.")
+                }
             }
         )
     }
@@ -479,7 +645,10 @@ fun PredictionTransferModal(
     username: String,
     animatedBitmaps: List<Bitmap>,
     singleBitmap: Bitmap?,
+    payloadJson: String? = null,
     onDismiss: () -> Unit,
+    onMarkSharedAndDone: () -> Unit = onDismiss,
+    onWifiTransferSuccess: () -> Unit = {},
     onShareFile: () -> Unit,
     onCopyData: () -> Unit
 ) {
@@ -529,7 +698,7 @@ fun PredictionTransferModal(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "Receiver scans this QR to take data",
+                    text = if (selectedTab == 3) "Send directly to peer or Admin via Wi-Fi Direct" else "Receiver scans this QR to take data",
                     fontSize = 11.sp,
                     color = Color.Gray,
                     textAlign = TextAlign.Center
@@ -545,110 +714,124 @@ fun PredictionTransferModal(
                     FilterChip(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        label = { Text("Animated (${animatedBitmaps.size})", fontSize = 11.sp) }
+                        label = { Text("Anim (${animatedBitmaps.size})", fontSize = 10.sp) }
                     )
                     FilterChip(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        label = { Text("Single QR", fontSize = 11.sp) }
+                        label = { Text("Single", fontSize = 10.sp) }
                     )
                     FilterChip(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        label = { Text("File", fontSize = 11.sp) }
+                        label = { Text("File", fontSize = 10.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTab == 3,
+                        onClick = { selectedTab = 3 },
+                        modifier = Modifier.testTag("mypicks_wifi_tab"),
+                        label = { Text("Wi-Fi", fontSize = 10.sp) }
                     )
                 }
 
-                if (selectedTab == 0) {
-                    Surface(
-                        color = Color(0xFF1E293B),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(modifier = Modifier.size(8.dp).background(Color(0xFF00C853), RoundedCornerShape(50)))
-                            Text(
-                                text = "Frame ${(currentFrameIndex % maxOf(1, animatedBitmaps.size)) + 1} of ${animatedBitmaps.size} • Ultra-Fast Scan",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFCBD5E1)
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.size(240.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize().padding(12.dp)
-                    ) {
-                        val displayBmp = when (selectedTab) {
-                            0 -> if (animatedBitmaps.isNotEmpty()) animatedBitmaps[currentFrameIndex % animatedBitmaps.size] else singleBitmap
-                            1 -> singleBitmap
-                            else -> singleBitmap
-                        }
-
-                        displayBmp?.let {
-                            Image(
-                                bitmap = it.asImageBitmap(),
-                                contentDescription = "QR Code",
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } ?: Text("Generating...", color = Color.Black)
-                    }
-                }
-
-                if (selectedTab == 0 && animatedBitmaps.size > 1) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { currentFrameIndex = (currentFrameIndex - 1 + animatedBitmaps.size) % animatedBitmaps.size }) {
-                            Icon(Icons.Default.FastRewind, contentDescription = "Prev Frame", tint = Color.White)
-                        }
-                        IconButton(
-                            onClick = { isPlaying = !isPlaying },
-                            modifier = Modifier
-                                .background(Color(0xFF38BDF8), RoundedCornerShape(50))
-                                .size(42.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = "Play/Pause",
-                                tint = Color.Black
-                            )
-                        }
-                        IconButton(onClick = { currentFrameIndex = (currentFrameIndex + 1) % animatedBitmaps.size }) {
-                            Icon(Icons.Default.FastForward, contentDescription = "Next Frame", tint = Color.White)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
+                if (selectedTab == 3) {
+                    WifiDirectSendPanel(
+                        payloadJson = payloadJson,
+                        transferLabel = "Device Picks to Admin",
+                        onTransferSuccess = { onWifiTransferSuccess() }
+                    )
+                } else {
+                    if (selectedTab == 0) {
                         Surface(
-                            color = Color(0xFF334155),
-                            shape = RoundedCornerShape(8.dp)
+                            color = Color(0xFF1E293B),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                text = "⏱ 1.2s",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF38BDF8),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(modifier = Modifier.size(8.dp).background(Color(0xFF00C853), RoundedCornerShape(50)))
+                                Text(
+                                    text = "Frame ${(currentFrameIndex % maxOf(1, animatedBitmaps.size)) + 1} of ${animatedBitmaps.size} • Ultra-Fast Scan",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                         }
                     }
-                    Text(
-                        text = "Predictors just point their camera at this screen — the scanner captures frames automatically in seconds!",
-                        fontSize = 10.sp,
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center
-                    )
+
+                    Surface(
+                        color = Color.White,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.size(240.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize().padding(12.dp)
+                        ) {
+                            val displayBmp = when (selectedTab) {
+                                0 -> if (animatedBitmaps.isNotEmpty()) animatedBitmaps[currentFrameIndex % animatedBitmaps.size] else singleBitmap
+                                1 -> singleBitmap
+                                else -> singleBitmap
+                            }
+
+                            displayBmp?.let {
+                                Image(
+                                    bitmap = it.asImageBitmap(),
+                                    contentDescription = "QR Code",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } ?: Text("Generating...", color = Color.Black)
+                        }
+                    }
+
+                    if (selectedTab == 0 && animatedBitmaps.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = { currentFrameIndex = (currentFrameIndex - 1 + animatedBitmaps.size) % animatedBitmaps.size }) {
+                                Icon(Icons.Default.FastRewind, contentDescription = "Prev Frame", tint = Color.White)
+                            }
+                            IconButton(
+                                onClick = { isPlaying = !isPlaying },
+                                modifier = Modifier
+                                    .background(Color(0xFF38BDF8), RoundedCornerShape(50))
+                                    .size(42.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = Color.Black
+                                )
+                            }
+                            IconButton(onClick = { currentFrameIndex = (currentFrameIndex + 1) % animatedBitmaps.size }) {
+                                Icon(Icons.Default.FastForward, contentDescription = "Next Frame", tint = Color.White)
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                color = Color(0xFF334155),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "⏱ 1.2s",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF38BDF8),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Predictors just point their camera at this screen — the scanner captures frames automatically in seconds!",
+                            fontSize = 10.sp,
+                            color = Color.Gray,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
 
                 Row(
@@ -675,13 +858,28 @@ fun PredictionTransferModal(
                     }
                 }
 
-                Button(
-                    onClick = onDismiss,
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF64748B), contentColor = Color.White)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Done", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Close", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = onMarkSharedAndDone,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("mypicks_mark_shared_done"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853), contentColor = Color.White)
+                    ) {
+                        Text("Shared & Done", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
         },

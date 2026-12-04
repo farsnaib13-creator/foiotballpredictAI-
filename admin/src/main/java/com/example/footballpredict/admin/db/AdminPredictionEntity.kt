@@ -10,5 +10,7 @@ data class AdminPredictionEntity(
     val username: String,
     val matchweek: Int,
     val predictionsJson: String,
-    val submittedAtTimestamp: Long = System.currentTimeMillis()
+    val submittedAtTimestamp: Long = System.currentTimeMillis(),
+    val baseUsername: String = username,
+    val isDuplicateUsername: Boolean = false
 )

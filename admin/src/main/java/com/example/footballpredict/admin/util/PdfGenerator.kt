@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
-import android.os.Environment
 import androidx.core.content.FileProvider
 import com.example.footballpredict.admin.LeaderboardRow
 import java.io.File
@@ -100,9 +99,6 @@ object PdfGenerator {
             }
 
             pdfDocument.finishPage(page)
-
-            val rootDir = File(Environment.getExternalStorageDirectory(), "FootballPredict")
-            if (!rootDir.exists()) rootDir.mkdirs()
 
             val pdfFile = File(context.cacheDir, "Matchweek_${matchweek}_Standings.pdf")
             val outputStream = FileOutputStream(pdfFile)

@@ -14,6 +14,7 @@ import com.example.footballpredict.ui.theme.FootballPredictTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppSettings.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             val themeMode by AppSettings.themeMode.collectAsState()

@@ -21,6 +21,7 @@ data class FixtureWithTeams(
     val homeScore: Int?,
     val awayScore: Int?,
     val isFinished: Boolean,
+    val isCanceled: Boolean,
     val predictedHomeScore: Int?,
     val predictedAwayScore: Int?,
     val pointsEarned: Int?
@@ -41,11 +42,23 @@ interface FootballDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPrediction(prediction: PredictionEntity)
 
+    @Query("DELETE FROM predictions")
+    suspend fun clearAllDraftPredictions()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLeaderboardEntries(entries: List<LeaderboardEntity>)
 
+    @Query("DELETE FROM participant_leaderboard WHERE matchweek = :matchweek")
+    suspend fun deleteLeaderboardForMatchweek(matchweek: Int)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertParticipantPredictions(entries: List<ParticipantPredictionEntity>)
+
+    @Query("DELETE FROM participant_predictions WHERE matchweek = :matchweek AND LOWER(username) = LOWER(:username)")
+    suspend fun deleteParticipantPredictionForUser(matchweek: Int, username: String)
+
+    @Query("DELETE FROM participant_predictions WHERE matchweek = :matchweek")
+    suspend fun deleteParticipantPredictionsForMatchweek(matchweek: Int)
 
     @Query("DELETE FROM participant_predictions")
     suspend fun clearAllParticipantPredictions()
@@ -53,11 +66,29 @@ interface FootballDao {
     @Query("DELETE FROM participant_predictions WHERE id = :id")
     suspend fun deleteParticipantPrediction(id: Int)
 
-    @Query("SELECT * FROM participant_predictions WHERE matchweek = :matchweek ORDER BY username ASC")
+    @Query("SELECT * FROM participant_predictions WHERE id = :id LIMIT 1")
+    suspend fun getParticipantPredictionById(id: Int): ParticipantPredictionEntity?
+
+    @Query("UPDATE participant_predictions SET isSharedToAdmin = 1 WHERE id IN (:ids)")
+    suspend fun markParticipantPredictionsShared(ids: List<Int>)
+
+    @Query("UPDATE participant_predictions SET isSharedToAdmin = 1 WHERE matchweek = :matchweek AND deviceId = :deviceId")
+    suspend fun markAllDevicePredictionsShared(matchweek: Int, deviceId: String)
+
+    @Query("UPDATE participant_predictions SET isSharedToAdmin = 1 WHERE matchweek = :matchweek")
+    suspend fun markAllMatchweekPredictionsShared(matchweek: Int)
+
+    @Query("SELECT * FROM participant_predictions WHERE matchweek = :matchweek ORDER BY submittedAtTimestamp DESC, username ASC")
     fun getParticipantPredictions(matchweek: Int): Flow<List<ParticipantPredictionEntity>>
 
-    @Query("UPDATE fixtures SET homeScore = :homeScore, awayScore = :awayScore, isFinished = :isFinished WHERE id = :fixtureId")
-    suspend fun updateFixtureResult(fixtureId: Int, homeScore: Int, awayScore: Int, isFinished: Boolean = true)
+    @Query("UPDATE fixtures SET homeScore = :homeScore, awayScore = :awayScore, isFinished = :isFinished, isCanceled = :isCanceled WHERE id = :fixtureId")
+    suspend fun updateFixtureResult(
+        fixtureId: Int,
+        homeScore: Int?,
+        awayScore: Int?,
+        isFinished: Boolean = true,
+        isCanceled: Boolean = false
+    )
 
     @Query("UPDATE predictions SET pointsEarned = :pointsEarned WHERE fixtureId = :fixtureId")
     suspend fun updatePredictionPoints(fixtureId: Int, pointsEarned: Int)
@@ -81,6 +112,7 @@ interface FootballDao {
             f.homeScore AS homeScore,
             f.awayScore AS awayScore,
             f.isFinished AS isFinished,
+            f.isCanceled AS isCanceled,
             p.predictedHomeScore AS predictedHomeScore,
             p.predictedAwayScore AS predictedAwayScore,
             p.pointsEarned AS pointsEarned
@@ -99,9 +131,9 @@ interface FootballDao {
     @Query("SELECT SUM(pointsEarned) FROM predictions")
     fun getTotalUserPoints(): Flow<Int?>
 
-    @Query("SELECT * FROM participant_leaderboard WHERE matchweek = :matchweek ORDER BY points DESC, exactScores DESC")
+    @Query("SELECT * FROM participant_leaderboard WHERE matchweek = :matchweek ORDER BY points DESC, exactScores DESC, marginScores DESC, outcomeScores DESC")
     fun getLeaderboardForMatchweek(matchweek: Int): Flow<List<LeaderboardEntity>>
 
-    @Query("SELECT id, matchweek, username, deviceId, SUM(points) as points, SUM(exactScores) as exactScores, SUM(marginScores) as marginScores, SUM(outcomeScores) as outcomeScores FROM participant_leaderboard GROUP BY username, deviceId ORDER BY points DESC, exactScores DESC")
+    @Query("SELECT id, matchweek, username, deviceId, SUM(points) as points, SUM(exactScores) as exactScores, SUM(marginScores) as marginScores, SUM(outcomeScores) as outcomeScores FROM participant_leaderboard GROUP BY username, deviceId ORDER BY points DESC, exactScores DESC, marginScores DESC, outcomeScores DESC")
     fun getOverallLeaderboard(): Flow<List<LeaderboardEntity>>
 }

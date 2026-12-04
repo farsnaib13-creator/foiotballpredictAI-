@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [AdminUserEntity::class, AdminPredictionEntity::class, AdminMatchResultEntity::class, UsedTopupEntity::class],
-    version = 3,
+    entities = [AdminUserEntity::class, AdminPredictionEntity::class, AdminMatchResultEntity::class, UsedTopupEntity::class, AdminFixtureEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class AdminDatabase : RoomDatabase() {

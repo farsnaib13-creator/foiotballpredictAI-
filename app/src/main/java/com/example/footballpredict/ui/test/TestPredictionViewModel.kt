@@ -102,7 +102,13 @@ class TestPredictionViewModel(application: Application) : AndroidViewModel(appli
                 val predHome = predPair.first
                 val predAway = predPair.second
 
-                val pts = ScoringCalculator.calculatePoints(predHome, predAway, simulated.first, simulated.second)
+                val pts = ScoringCalculator.calculatePoints(
+                    predHome = predHome,
+                    predAway = predAway,
+                    actualHome = simulated.first,
+                    actualAway = simulated.second,
+                    isCanceled = f.isCanceled
+                )
                 userPoints += pts
                 when (pts) {
                     3 -> exacts++
@@ -128,6 +134,7 @@ class TestPredictionViewModel(application: Application) : AndroidViewModel(appli
                 outcomeScores = outcomes
             )
 
+            dao.deleteLeaderboardForMatchweek(currentMatchweek)
             dao.insertLeaderboardEntries(listOf(userEntry))
 
             val leaders = dao.getOverallLeaderboard().first()

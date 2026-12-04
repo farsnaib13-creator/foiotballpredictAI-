@@ -1,7 +1,6 @@
 package com.example.footballpredict.admin.archive
 
 import android.content.Context
-import android.os.Environment
 import com.example.footballpredict.admin.db.AdminDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -17,8 +16,8 @@ object DatabaseArchiver {
     suspend fun archiveGameweekData(context: Context, matchweek: Int, dao: AdminDao): File? {
         return withContext(Dispatchers.IO) {
             try {
-                // Root storage directory named after the app: "FootballPredict"
-                val rootDir = File(Environment.getExternalStorageDirectory(), "FootballPredict/Archives")
+                val baseDir = context.getExternalFilesDir(null) ?: context.filesDir
+                val rootDir = File(baseDir, "FootballPredict/Archives")
                 if (!rootDir.exists()) {
                     rootDir.mkdirs()
                 }
@@ -33,6 +32,7 @@ object DatabaseArchiver {
                         put("matchweek", r.matchweek)
                         put("homeScore", r.homeScore)
                         put("awayScore", r.awayScore)
+                        put("isCanceled", r.isCanceled)
                     })
                 }
 

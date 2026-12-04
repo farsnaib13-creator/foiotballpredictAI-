@@ -24,65 +24,71 @@ object PremierLeagueApiRepository {
 
     fun getAssetLogoPath(context: Context, teamName: String, league: String): String? {
         if (league == "Other") return null
-        val subfolder = when (league) {
-            "Premier League" -> "Premier League"
-            "Champions League" -> "Champions League"
-            "UEFA Nations League" -> "UEFA Nations League"
-            "La Liga" -> "La Liga"
-            "Ligue 1" -> "Ligue 1"
-            "Bundesliga" -> "Bundesliga"
-            else -> return null
+        val leagueSubfolders = mapOf(
+            "Premier League" to "Premier League",
+            "Champions League" to "Champions League",
+            "UEFA Nations League" to "UEFA Nations League",
+            "La Liga" to "La Liga",
+            "Ligue 1" to "Ligue 1",
+            "Bundesliga" to "Bundesliga"
+        )
+        val primary = leagueSubfolders[league]
+        val foldersToSearch = if (primary != null) {
+            listOf(primary) + leagueSubfolders.values.filter { it != primary }
+        } else {
+            leagueSubfolders.values.toList()
         }
 
-        val assetDir = "logos/$subfolder"
         val normalized = teamName.trim().lowercase()
-
-        return try {
-            val list = context.assets.list(assetDir) ?: emptyArray()
-            val matchedFile = list.firstOrNull { fname ->
-                val fLower = fname.lowercase()
-                when {
-                    normalized.contains("arsenal") -> fLower.contains("arsenal")
-                    normalized.contains("aston") -> fLower.contains("aston-villa")
-                    normalized.contains("bournemouth") -> fLower.contains("bournemouth")
-                    normalized.contains("brentford") -> fLower.contains("brentford")
-                    normalized.contains("brighton") -> fLower.contains("brighton")
-                    normalized.contains("chelsea") -> fLower.contains("chelsea")
-                    normalized.contains("crystal") -> fLower.contains("crystal")
-                    normalized.contains("everton") -> fLower.contains("everton")
-                    normalized.contains("fulham") -> fLower.contains("fulham")
-                    normalized.contains("hull") -> fLower.contains("hull")
-                    normalized.contains("ipswich") -> fLower.contains("ipswich")
-                    normalized.contains("leeds") -> fLower.contains("leeds")
-                    normalized.contains("liverpool") -> fLower.contains("liverpool")
-                    normalized.contains("manchester city") || normalized.contains("man city") -> fLower.contains("manchester-city")
-                    normalized.contains("manchester united") || normalized.contains("man utd") -> fLower.contains("manchester-united")
-                    normalized.contains("newcastle") -> fLower.contains("newcastle")
-                    normalized.contains("nottingham") || normalized.contains("forest") -> fLower.contains("nottingham")
-                    normalized.contains("sunderland") -> fLower.contains("sunderland")
-                    normalized.contains("tottenham") || normalized.contains("spurs") -> fLower.contains("tottenham")
-                    normalized.contains("real madrid") -> fLower.contains("real-madrid")
-                    normalized.contains("barcelona") -> fLower.contains("barcelona")
-                    normalized.contains("atletico") -> fLower.contains("atletico")
-                    normalized.contains("bayern") -> fLower.contains("bayern")
-                    normalized.contains("dortmund") -> fLower.contains("dortmund")
-                    normalized.contains("psg") || normalized.contains("paris") -> fLower.contains("paris")
-                    normalized.contains("inter") -> fLower.contains("inter")
-                    normalized.contains("england") -> fLower.contains("england")
-                    normalized.contains("france") -> fLower.contains("france")
-                    normalized.contains("spain") -> fLower.contains("spain")
-                    normalized.contains("germany") -> fLower.contains("germany")
-                    normalized.contains("italy") -> fLower.contains("italy")
-                    normalized.contains("portugal") -> fLower.contains("portugal")
-                    else -> fLower.contains(normalized.replace(" ", "-"))
+        for (subfolder in foldersToSearch) {
+            val assetDir = "logos/$subfolder"
+            try {
+                val list = context.assets.list(assetDir) ?: emptyArray()
+                val matchedFile = list.firstOrNull { fname ->
+                    val fLower = fname.lowercase()
+                    when {
+                        normalized.contains("arsenal") -> fLower.contains("arsenal")
+                        normalized.contains("aston") -> fLower.contains("aston-villa")
+                        normalized.contains("bournemouth") -> fLower.contains("bournemouth")
+                        normalized.contains("brentford") -> fLower.contains("brentford")
+                        normalized.contains("brighton") -> fLower.contains("brighton")
+                        normalized.contains("chelsea") -> fLower.contains("chelsea")
+                        normalized.contains("coventry") -> fLower.contains("coventry")
+                        normalized.contains("crystal") -> fLower.contains("crystal")
+                        normalized.contains("everton") -> fLower.contains("everton")
+                        normalized.contains("fulham") -> fLower.contains("fulham")
+                        normalized.contains("hull") -> fLower.contains("hull")
+                        normalized.contains("ipswich") -> fLower.contains("ipswich")
+                        normalized.contains("leeds") -> fLower.contains("leeds")
+                        normalized.contains("liverpool") -> fLower.contains("liverpool")
+                        normalized.contains("manchester city") || normalized.contains("man city") -> fLower.contains("manchester-city")
+                        normalized.contains("manchester united") || normalized.contains("man utd") -> fLower.contains("manchester-united")
+                        normalized.contains("newcastle") -> fLower.contains("newcastle")
+                        normalized.contains("nottingham") || normalized.contains("forest") -> fLower.contains("nottingham")
+                        normalized.contains("sunderland") -> fLower.contains("sunderland")
+                        normalized.contains("tottenham") || normalized.contains("spurs") -> fLower.contains("tottenham")
+                        normalized.contains("real madrid") -> fLower.contains("real-madrid")
+                        normalized.contains("barcelona") -> fLower.contains("barcelona")
+                        normalized.contains("atletico") -> fLower.contains("atletico")
+                        normalized.contains("bayern") -> fLower.contains("bayern")
+                        normalized.contains("dortmund") -> fLower.contains("dortmund")
+                        normalized.contains("psg") || normalized.contains("paris") -> fLower.contains("paris")
+                        normalized.contains("inter") -> fLower.contains("inter")
+                        normalized.contains("england") -> fLower.contains("england")
+                        normalized.contains("france") -> fLower.contains("france")
+                        normalized.contains("spain") -> fLower.contains("spain")
+                        normalized.contains("germany") -> fLower.contains("germany")
+                        normalized.contains("italy") -> fLower.contains("italy")
+                        normalized.contains("portugal") -> fLower.contains("portugal")
+                        else -> fLower.contains(normalized.replace(" ", "-"))
+                    }
                 }
+                if (matchedFile != null) return "file:///android_asset/logos/$subfolder/$matchedFile"
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-
-            if (matchedFile != null) "file:///android_asset/logos/$subfolder/$matchedFile" else null
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
         }
+        return null
     }
 
     val leagueTeams = mapOf(

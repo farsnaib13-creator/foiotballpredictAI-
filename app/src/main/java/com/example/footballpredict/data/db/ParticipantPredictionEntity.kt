@@ -9,5 +9,7 @@ data class ParticipantPredictionEntity(
     val matchweek: Int,
     val username: String,
     val deviceId: String,
-    val predictionsJson: String
+    val predictionsJson: String,
+    val isSharedToAdmin: Boolean = false,
+    val submittedAtTimestamp: Long = System.currentTimeMillis()
 )

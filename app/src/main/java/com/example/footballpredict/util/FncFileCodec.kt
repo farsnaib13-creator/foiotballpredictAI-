@@ -24,6 +24,9 @@ object FncFileCodec {
 
     fun decodeFncString(content: String): JSONObject {
         val trimmed = content.trim()
+        if (trimmed.startsWith("{")) {
+            return JSONObject(trimmed)
+        }
         val decodedBytes = try {
             Base64.decode(trimmed, Base64.DEFAULT)
         } catch (e: Exception) {

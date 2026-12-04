@@ -12,5 +12,6 @@ data class FixtureEntity(
     val kickoffTimestamp: Long, // Monotonic kickoff time
     val homeScore: Int? = null,
     val awayScore: Int? = null,
-    val isFinished: Boolean = false
+    val isFinished: Boolean = false,
+    val isCanceled: Boolean = false
 )
