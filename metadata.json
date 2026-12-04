@@ -1,0 +1,8 @@
+{
+  "name": "Unbeaten",
+  "description": "Football match predictor app with QR code fixture syncing, score predictions, multi-player picks, PDF export, and live 1224-ranked standings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

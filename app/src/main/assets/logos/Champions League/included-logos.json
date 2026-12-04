@@ -1,0 +1,218 @@
+[
+  {
+    "slug": "aek-athens",
+    "name": "AEK Athens (ΑΕΚ Αθήνα)",
+    "filename": "aek-athens-logo-footylogos.png",
+    "sha256": "716c383686b9f3f33a04390def7a06adfc49ae08cd3551d77a88ab9fbcc11ad5"
+  },
+  {
+    "slug": "arsenal",
+    "name": "Arsenal",
+    "filename": "arsenal-logo-footylogos.png",
+    "sha256": "d26f905357a60abb5a914f9e9aee2de4f1be3fe526152d7008c82bfd56fd7644"
+  },
+  {
+    "slug": "aston-villa",
+    "name": "Aston Villa",
+    "filename": "aston-villa-logo-footylogos.png",
+    "sha256": "eaebdc4ee9ed83ae60b6bb8a8f4bba6ecd6298b71a0a700d4889b35b7a470a15"
+  },
+  {
+    "slug": "atletico-madrid",
+    "name": "Atletico Madrid",
+    "filename": "atletico-madrid-logo-footylogos.png",
+    "sha256": "61435f8a1f43793e4eb1c330d848a55017224364af029dfae69b28f34d14e087"
+  },
+  {
+    "slug": "bayern-munich",
+    "name": "Bayern Munich",
+    "filename": "bayern-munich-logo-footylogos.png",
+    "sha256": "b8e711df68449bae059a5fb37c574bee505a5fd07c8d73f04cefa58f3cfaf52e"
+  },
+  {
+    "slug": "borussia-dortmund",
+    "name": "Borussia Dortmund",
+    "filename": "borussia-dortmund-logo-footylogos.png",
+    "sha256": "d5e8ccddc22bea1714a6cee49d1913616138f26f7885e83d6812aee17889dc11"
+  },
+  {
+    "slug": "club-brugge",
+    "name": "Club Brugge",
+    "filename": "club-brugge-logo-footylogos.png",
+    "sha256": "935da0a34a8a582e0ca968629213dc4d683263dddf2a9509e89e6fdd0009d03e"
+  },
+  {
+    "slug": "como-1907",
+    "name": "Como 1907",
+    "filename": "como-1907-logo-footylogos.png",
+    "sha256": "cbf4e2908c63af12a45c7db8a57c7d00b20925c86c90a37a4622459ef8d1eacd"
+  },
+  {
+    "slug": "fc-barcelona",
+    "name": "FC Barcelona",
+    "filename": "fc-barcelona-logo-footylogos.png",
+    "sha256": "1d380a9df685ec54fcfac2dda83b5702869dd9aaf160f8c9f9d4b70e21a39991"
+  },
+  {
+    "slug": "fc-porto",
+    "name": "FC Porto",
+    "filename": "fc-porto-logo-footylogos.png",
+    "sha256": "adaa4477124d133e721898cca71975cac4558d2f3176ee42d35bc848d75c657a"
+  },
+  {
+    "slug": "fenerbahce",
+    "name": "Fenerbahçe",
+    "filename": "fenerbahce-logo-footylogos.png",
+    "sha256": "164d42ea4a400244aeb1813705f66f4a39284120dd74444174a52dc5569e53b3"
+  },
+  {
+    "slug": "feyenoord",
+    "name": "Feyenoord",
+    "filename": "feyenoord-logo-footylogos.png",
+    "sha256": "2c5c376c320d507e7e9e5b14a79ee0cc85ca6d6f7ff5734a8b14bbec597ec25b"
+  },
+  {
+    "slug": "fk-bodo-glimt",
+    "name": "FK Bodø/Glimt",
+    "filename": "fk-bodo-glimt-logo-footylogos.png",
+    "sha256": "c6c307f0563e3e3d8c0f0d56bd28bca6fa3b736fcbe54d178d49eab378343578"
+  },
+  {
+    "slug": "galatasaray",
+    "name": "Galatasaray",
+    "filename": "galatasaray-logo-footylogos.png",
+    "sha256": "b65d46753f0aba7f0fd80a62419fb667d21ca9f35ed941302a1271d427a9aa0a"
+  },
+  {
+    "slug": "inter-milan",
+    "name": "Inter Milan",
+    "filename": "inter-milan-logo-footylogos.png",
+    "sha256": "b14012127b56126f9682b2c21664595b3a34ea04ccb2ad48261390590ef2dd3c"
+  },
+  {
+    "slug": "lask",
+    "name": "LASK",
+    "filename": "lask-logo-footylogos.png",
+    "sha256": "7c896b4248ae223009ec06e4c9384db013020d771467065dfdbf136bc166d00c"
+  },
+  {
+    "slug": "liverpool-fc",
+    "name": "Liverpool FC",
+    "filename": "liverpool-fc-logo-footylogos.png",
+    "sha256": "a44edcc2d8a7892836b5c76e338246cafa974ff065be951067fa925ef20e7364"
+  },
+  {
+    "slug": "losc-lille",
+    "name": "LOSC Lille",
+    "filename": "losc-lille-logo-footylogos.png",
+    "sha256": "31c60ed7febd546f781e75d29c5e03359c7e47afade02d2f97e15807e3235179"
+  },
+  {
+    "slug": "manchester-city",
+    "name": "Manchester City",
+    "filename": "manchester-city-logo-footylogos.png",
+    "sha256": "737ea8d53bbcd825fd95dd2019434e01e082603d00ca1af4c7637a084118439b"
+  },
+  {
+    "slug": "manchester-united",
+    "name": "Manchester United",
+    "filename": "manchester-united-logo-footylogos.png",
+    "sha256": "7122ca77e28e2482d2ce78cb3748aa8713564474f9c6fa12eec86ec1f3244539"
+  },
+  {
+    "slug": "napoli",
+    "name": "Napoli",
+    "filename": "napoli-logo-footylogos.png",
+    "sha256": "dbe256d0d1ce62a5b89bc12093d6485fc8a837d0c25f65ae30044f40335eadc8"
+  },
+  {
+    "slug": "paris-saint-germain-psg",
+    "name": "Paris Saint-Germain (PSG)",
+    "filename": "paris-saint-germain-psg-logo-footylogos.png",
+    "sha256": "6b86b3a5d371207707e63bf56e6d35e48967431d5e03562cb434ccf91e050c86"
+  },
+  {
+    "slug": "psv-eindhoven",
+    "name": "PSV Eindhoven",
+    "filename": "psv-eindhoven-logo-footylogos.png",
+    "sha256": "5144e3067ebb8fdada72deddc4464f876b198882689c3a8c69d4147055b850a7"
+  },
+  {
+    "slug": "rb-leipzig",
+    "name": "RB Leipzig",
+    "filename": "rb-leipzig-logo-footylogos.png",
+    "sha256": "efe52b5cf628181558ee64a1c960dae60d45915eaacb6398dc8ac977c908c77f"
+  },
+  {
+    "slug": "rc-lens",
+    "name": "RC Lens",
+    "filename": "rc-lens-logo-footylogos.png",
+    "sha256": "fb50f2e856cbef8b1ff1695ab350c010e83ca4d2b9745223bad475284a3e1ccb"
+  },
+  {
+    "slug": "real-betis-balompie",
+    "name": "Real Betis Balompié",
+    "filename": "real-betis-balompie-logo-footylogos.png",
+    "sha256": "ee656d51a05593be9615c175a812ee8496a8fef7b70da8cb1ded703b85be0f92"
+  },
+  {
+    "slug": "real-madrid",
+    "name": "Real Madrid",
+    "filename": "real-madrid-logo-footylogos.png",
+    "sha256": "89aa0c148f9c88fd7b9efefbecd0eb46d3a383d6c9a1505c4ca6edc7ef871044"
+  },
+  {
+    "slug": "roma",
+    "name": "AS Roma",
+    "filename": "roma-logo-footylogos.png",
+    "sha256": "869fd7318471c77fce72f98da8da74d461dd325fe9ffecd67e88af0d19a03bf1"
+  },
+  {
+    "slug": "sabah-fk",
+    "name": "Sabah FK",
+    "filename": "sabah-fk-logo-footylogos.png",
+    "sha256": "adb8a83777cc8c59004bba3989a0cacb5b523dbbe30c8196e545bb86a603f259"
+  },
+  {
+    "slug": "shakhtar-donetsk",
+    "name": "Shakhtar Donetsk (Шахтар)",
+    "filename": "shakhtar-donetsk-logo-footylogos.png",
+    "sha256": "9bd501aa0a83de83716a381114d70d265b2d39c6b11e087e372d54e47f1eb87e"
+  },
+  {
+    "slug": "sk-slovan-bratislava",
+    "name": "ŠK Slovan Bratislava",
+    "filename": "sk-slovan-bratislava-logo-footylogos.png",
+    "sha256": "8b1a57467d6e5103103497b80088c691d21680c7e16d6cc7718e2c1821554798"
+  },
+  {
+    "slug": "slavia-praha",
+    "name": "Slavia Praha (Slavia Prague)",
+    "filename": "slavia-praha-logo-footylogos.png",
+    "sha256": "27fc44edd97cdb5ce053c3ee839e69a812e51d6faaa046ca1be0cbf9c1d5507c"
+  },
+  {
+    "slug": "sporting-cp",
+    "name": "Sporting CP (Lisbon)",
+    "filename": "sporting-cp-logo-footylogos.png",
+    "sha256": "c08c4f58c6607483a9fb21e8839eec4cc3b7324b742243325306ac24238d2dca"
+  },
+  {
+    "slug": "vfb-stuttgart",
+    "name": "VfB Stuttgart",
+    "filename": "vfb-stuttgart-logo-footylogos.png",
+    "sha256": "8b3eef6b49a0fffc6e5b6eb8ac8d761627e265c265164b2333d097c6d8d370d4"
+  },
+  {
+    "slug": "viking-fk",
+    "name": "Viking FK",
+    "filename": "viking-fk-logo-footylogos.png",
+    "sha256": "7e2bfe7ad8bfceab67617b0279c86d00168e6df3329bf1c7a185946004ca64be"
+  },
+  {
+    "slug": "villarreal-cf",
+    "name": "Villarreal CF",
+    "filename": "villarreal-cf-logo-footylogos.png",
+    "sha256": "b9002a8a203a17fcce60986387703168e3c9af16e091df2796cfd41963620291"
+  }
+]

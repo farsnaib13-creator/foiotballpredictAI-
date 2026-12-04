@@ -1,0 +1,326 @@
+[
+  {
+    "slug": "france-national-team",
+    "name": "France National Team",
+    "filename": "france-national-team-logo-footylogos.png",
+    "sha256": "93a63abb9a7e04a5d6bc5881ad516b6a29fcd43a8308fb66e1dce482c17f4daf"
+  },
+  {
+    "slug": "italy-national-team",
+    "name": "Italy National Team",
+    "filename": "italy-national-team-logo-footylogos.png",
+    "sha256": "e0d01bec2c66716141833c564e12520f38a713143f677cbf6b44d77730c6b4e8"
+  },
+  {
+    "slug": "belgium-national-team",
+    "name": "Belgium National Team",
+    "filename": "belgium-national-team-logo-footylogos.png",
+    "sha256": "8e1275bbd3f72599d87d78b8cf9724549232b2712455d42900abd5ca5a007389"
+  },
+  {
+    "slug": "turkey-national-team",
+    "name": "Turkey National Team",
+    "filename": "turkey-national-team-logo-footylogos.png",
+    "sha256": "00e2017af651d843de275c143e6d0d9afe219fafce90a60ed987cce06d21421d"
+  },
+  {
+    "slug": "germany-national-team",
+    "name": "Germany National Team",
+    "filename": "germany-national-team-logo-footylogos.png",
+    "sha256": "13bd32fd44474d03930eb4989f00a81b21e4da6146bbb1b99635e2e9b46fc628"
+  },
+  {
+    "slug": "netherlands-national-team-dutch",
+    "name": "Netherlands National Team (Dutch)",
+    "filename": "netherlands-national-team-dutch-logo-footylogos.png",
+    "sha256": "9d516182e55ce10d661f7326687f24856e9d39f2fe302930c67f42a587b27fd7"
+  },
+  {
+    "slug": "serbia-national-team",
+    "name": "Serbia National Team",
+    "filename": "serbia-national-team-logo-footylogos.png",
+    "sha256": "7b55924f549dab579a717e7d77d4caf6bc090c5e53e15636e8c4cc28b4d19cf6"
+  },
+  {
+    "slug": "greece-national-team",
+    "name": "Greece National Team",
+    "filename": "greece-national-team-logo-footylogos.png",
+    "sha256": "111074dc6fa5622459cd040505053a19f0593406dc1861fad9c74482a4888bb8"
+  },
+  {
+    "slug": "spain-national-team",
+    "name": "Spain National Team",
+    "filename": "spain-national-team-logo-footylogos.png",
+    "sha256": "1072f3dd1fc5f1f57d8af3e682546ebff7cb9f1aca520f45adba0b59529b9cbd"
+  },
+  {
+    "slug": "croatia-national-team",
+    "name": "Croatia National Team",
+    "filename": "croatia-national-team-logo-footylogos.png",
+    "sha256": "9f21263055e388292441f6fe1c2dd25c911365f4a9f5e8730c8496d7ad9947bf"
+  },
+  {
+    "slug": "england-national-team",
+    "name": "England National Team",
+    "filename": "england-national-team-logo-footylogos.png",
+    "sha256": "5a175ed9f24fa7cd7bde05aafa55105776e666a0b7330c903792e859c8b9aede"
+  },
+  {
+    "slug": "czechia-national-team",
+    "name": "Czechia National Team (Czech Republic)",
+    "filename": "czechia-national-team-logo-footylogos.png",
+    "sha256": "3af51aff5fee306cb8e809d68974af5f0009407efb5ee1e892a3e8c432a080f3"
+  },
+  {
+    "slug": "portugal-national-team",
+    "name": "Portugal National Team",
+    "filename": "portugal-national-team-logo-footylogos.png",
+    "sha256": "abd2e8f91d257d5e163f3613eb26c11b94a92ea905cd91a66fb1ac240dcfdb0c"
+  },
+  {
+    "slug": "denmark-national-team",
+    "name": "Denmark National Team",
+    "filename": "denmark-national-team-logo-footylogos.png",
+    "sha256": "61742c193b48855082f81d534dfeec5c4694092d7c0ee64194f5572706346cbf"
+  },
+  {
+    "slug": "norway-national-team",
+    "name": "Norway National Team",
+    "filename": "norway-national-team-logo-footylogos.png",
+    "sha256": "d406331c572e917f19fee09d4a2b47c10ba28bccf6de02cff704e89d1d90e2c6"
+  },
+  {
+    "slug": "wales-national-team",
+    "name": "Wales National Team",
+    "filename": "wales-national-team-logo-footylogos.png",
+    "sha256": "560df9d16cba205542254ab3505a19d627b983668eb25a6fe11e9edf33115521"
+  },
+  {
+    "slug": "scotland-national-team",
+    "name": "Scotland National Team",
+    "filename": "scotland-national-team-logo-footylogos.png",
+    "sha256": "fd68c09ee9eb3ab7e000465f397a88a6194a19e39f3e82a6bb80c7915e5da95d"
+  },
+  {
+    "slug": "switzerland-national-team",
+    "name": "Switzerland National Team",
+    "filename": "switzerland-national-team-logo-footylogos.png",
+    "sha256": "d0b542df57a90202bdcf23bc5cb85c0f2ae1a86e9b3d9ed785769bdd9819501e"
+  },
+  {
+    "slug": "slovenia-national-team",
+    "name": "Slovenia National Team",
+    "filename": "slovenia-national-team-logo-footylogos.png",
+    "sha256": "0f2caa7e73100a9c213d8e314607e394cb21d4216de48343e8bd918425ef2a33"
+  },
+  {
+    "slug": "north-macedonia-national-team",
+    "name": "North Macedonia National Team",
+    "filename": "north-macedonia-national-team-logo-footylogos.png",
+    "sha256": "342bb327b95e5ecdf79c03f2998237278b51d1e6dc3f140cb0de449f05a5bc1a"
+  },
+  {
+    "slug": "hungary-national-team",
+    "name": "Hungary National Team",
+    "filename": "hungary-national-team-logo-footylogos.png",
+    "sha256": "d3ce987628feba13cf6d3f01be35a83e2018826df108ba241702dc3733890da7"
+  },
+  {
+    "slug": "ukraine-national-team",
+    "name": "Ukraine National Team",
+    "filename": "ukraine-national-team-logo-footylogos.png",
+    "sha256": "66d643ede5961890b5954e6c44388a4069429feb999ab356a37f8f08fa9c8548"
+  },
+  {
+    "slug": "georgia-national-team",
+    "name": "Georgia National Team",
+    "filename": "georgia-national-team-logo-footylogos.png",
+    "sha256": "a0c217be12ac8972a8f7f990f1687d6e883c45c435d276d545a5b62aa52b5d13"
+  },
+  {
+    "slug": "northern-ireland-national-team",
+    "name": "Northern Ireland National Team",
+    "filename": "northern-ireland-national-team-logo-footylogos.png",
+    "sha256": "6353fa18e286d551fe6fdce1773e83d46316806367f8bf9fa61f68b19a08d3c5"
+  },
+  {
+    "slug": "israel-national-team",
+    "name": "Israel National Team",
+    "filename": "israel-national-team-logo-footylogos.png",
+    "sha256": "a82719bce481537a54400f77a9331e9ea05de9f6b5ad6f87ee91e7f5c7c657ba"
+  },
+  {
+    "slug": "austria-national-team",
+    "name": "Austria National Team",
+    "filename": "austria-national-team-logo-footylogos.png",
+    "sha256": "84d94228716b5ed349ac903f93f2b905347c3b697ab17be34f3a3bf8690b1aec"
+  },
+  {
+    "slug": "republic-of-ireland-national-team",
+    "name": "Republic of Ireland National Team",
+    "filename": "republic-of-ireland-national-team-logo-footylogos.png",
+    "sha256": "afafffbebc9b1e5bf62c89757d0ec8979a5dd20ee2bda47cb79a0ce694b6a9ca"
+  },
+  {
+    "slug": "kosovo-national-team",
+    "name": "Kosovo National Team",
+    "filename": "kosovo-national-team-logo-footylogos.png",
+    "sha256": "2078e7fe6cf1e86343e2cac5d3f8a718342bc1d3c33689e0e82cbf89b6728bee"
+  },
+  {
+    "slug": "poland-national-team",
+    "name": "Poland National Team",
+    "filename": "poland-national-team-logo-footylogos.png",
+    "sha256": "1ad80b81dd53bb419ca326a5d473b0ef503d0d5003910f7ff95365279e0046c2"
+  },
+  {
+    "slug": "bosnia-and-herzegovina-national-team",
+    "name": "Bosnia and Herzegovina National Team",
+    "filename": "bosnia-and-herzegovina-national-team-logo-footylogos.png",
+    "sha256": "5f9e04a3522b1c3abc42aabc79cadfea79c36535a1da12a5da462ac28c04c4ae"
+  },
+  {
+    "slug": "romania-national-team",
+    "name": "Romania National Team",
+    "filename": "romania-national-team-logo-footylogos.png",
+    "sha256": "ec026488845ec70d49a8e7fa9b5370252edabf3450d66eda3339f9622fbd4d72"
+  },
+  {
+    "slug": "sweden-national-team",
+    "name": "Sweden National Team",
+    "filename": "sweden-national-team-logo-footylogos.png",
+    "sha256": "46044eb12749068b34fcca63ec0f221678678dd56a07a5f56adc2a6a75aec466"
+  },
+  {
+    "slug": "albania-national-team",
+    "name": "Albania National Team",
+    "filename": "albania-national-team-logo-footylogos.png",
+    "sha256": "5e7b6720db1e9797e8c60f840abf84b6661173f5c2bdb09203ea5d81f6f79235"
+  },
+  {
+    "slug": "finland-national-team",
+    "name": "Finland National Team",
+    "filename": "finland-national-team-logo-footylogos.png",
+    "sha256": "e6657c1ce0ebb76430f55a1ea50cef8d50333fad14e9483f2b6a6bef0d24d499"
+  },
+  {
+    "slug": "belarus-national-team",
+    "name": "Belarus National Team",
+    "filename": "belarus-national-team-logo-footylogos.png",
+    "sha256": "c50a06c2b60f07da1a269d3fe33ab894d4f23918a9195ef143e8816d8e0625dd"
+  },
+  {
+    "slug": "san-marino-national-team",
+    "name": "San Marino National Team",
+    "filename": "san-marino-national-team-logo-footylogos.png",
+    "sha256": "215d9d7ae3b488d6e7e336d9a42e10ea8afe5c1ae96691278f764311acf9e21e"
+  },
+  {
+    "slug": "montenegro-national-team",
+    "name": "Montenegro National Team",
+    "filename": "montenegro-national-team-logo-footylogos.png",
+    "sha256": "aa65822bffe2566c17bb46e2474d47274dccf579294a46c3366495c5ab553c1d"
+  },
+  {
+    "slug": "armenia-national-team",
+    "name": "Armenia National Team",
+    "filename": "armenia-national-team-logo-footylogos.png",
+    "sha256": "fbbfde90b707a777f144e18d4d4bcd24f5d5084eba3889d5a35f9b207fbfd76d"
+  },
+  {
+    "slug": "cyprus-national-team",
+    "name": "Cyprus National Team",
+    "filename": "cyprus-national-team-logo-footylogos.png",
+    "sha256": "931b8a45aefc5c37cb57f0f5d64188fbd16895d1f2fa67c3724c8fae823d4dae"
+  },
+  {
+    "slug": "latvia-national-team",
+    "name": "Latvia National Team",
+    "filename": "latvia-national-team-logo-footylogos.png",
+    "sha256": "a13958b62f882ea11e1621f254b6da9a5e3ae80f69247e3fa354eae34642eeca"
+  },
+  {
+    "slug": "kazakhstan-national-team",
+    "name": "Kazakhstan National Team",
+    "filename": "kazakhstan-national-team-logo-footylogos.png",
+    "sha256": "2a8a56b7efe54cab3e0c406065164f9215a234dbe16d277ba3d158b416878d94"
+  },
+  {
+    "slug": "slovakia-national-team",
+    "name": "Slovakia National Team",
+    "filename": "slovakia-national-team-logo-footylogos.png",
+    "sha256": "cc52d0f3b1cafe24e673a8d0f119f0c7d88c4791ace7e4d3f22525341503c144"
+  },
+  {
+    "slug": "faroe-islands-national-team",
+    "name": "Faroe Islands National Team",
+    "filename": "faroe-islands-national-team-logo-footylogos.png",
+    "sha256": "e9e0fc48fb68480138815d8e88968850079106706a06621950cc3c9621ddee3a"
+  },
+  {
+    "slug": "moldova-national-team",
+    "name": "Moldova National Team",
+    "filename": "moldova-national-team-logo-footylogos.png",
+    "sha256": "179906ba4e154c7337937ec928aae7bdba2f62a9f2c53c03c9bf4e54442a70fc"
+  },
+  {
+    "slug": "iceland-national-team",
+    "name": "Iceland National Team",
+    "filename": "iceland-national-team-logo-footylogos.png",
+    "sha256": "9c5cb24e83d0b8ba3d64a757a2bf98b1839b2e2e29c6ddffa01a9fcd8139b015"
+  },
+  {
+    "slug": "bulgaria-national-team",
+    "name": "Bulgaria National Team",
+    "filename": "bulgaria-national-team-logo-footylogos.png",
+    "sha256": "d7ef4f0bd0961729bebbbce3703ecd2a6ea2f0be174bb8a1e22bf5adaa0200e6"
+  },
+  {
+    "slug": "estonia-national-team",
+    "name": "Estonia National Team",
+    "filename": "estonia-national-team-logo-footylogos.png",
+    "sha256": "b3b6f3bde4a1602a2c7fbf85851b705a6b4393e6cd88e9a0db6c55ac69ad0426"
+  },
+  {
+    "slug": "luxembourg-national-team",
+    "name": "Luxembourg National Team",
+    "filename": "luxembourg-national-team-logo-footylogos.png",
+    "sha256": "c20170b6c88fd496863b41252a9052a5cf980266f711e460566663634541a635"
+  },
+  {
+    "slug": "gibraltar-national-team",
+    "name": "Gibraltar National Team",
+    "filename": "gibraltar-national-team-logo-footylogos.png",
+    "sha256": "ab2dc2c95bf2e2faf1a6a083c88e3800421b038c3d4abbb3e8fa0b9036741dd1"
+  },
+  {
+    "slug": "malta-national-team",
+    "name": "Malta National Team",
+    "filename": "malta-national-team-logo-footylogos.png",
+    "sha256": "37e010036a57e2cb0ff18d29489ec855b0c701f6eff1a1fe4587ea23d74d1c10"
+  },
+  {
+    "slug": "andorra-national-team",
+    "name": "Andorra National Team",
+    "filename": "andorra-national-team-logo-footylogos.png",
+    "sha256": "4c0b11a954013aaf540ed10fb1e2985302b16cbc7a3f9e4fdce517d75994c257"
+  },
+  {
+    "slug": "lithuania-national-team",
+    "name": "Lithuania National Team",
+    "filename": "lithuania-national-team-logo-footylogos.png",
+    "sha256": "54d60664b8bc386637e72dc228307efaa2c58f19545fcc61268c956e74cf2eee"
+  },
+  {
+    "slug": "azerbaijan-national-team",
+    "name": "Azerbaijan National Team",
+    "filename": "azerbaijan-national-team-logo-footylogos.png",
+    "sha256": "c76fb068a9b59dbcf44370d8871293a511b3452e52a316519e507f5016bf4aac"
+  },
+  {
+    "slug": "liechtenstein-national-team",
+    "name": "Liechtenstein National Team",
+    "filename": "liechtenstein-national-team-logo-footylogos.png",
+    "sha256": "8c195539c449ef80575c022d145071a76c8ee721cfa3f3195694a4052f37f873"
+  }
+]

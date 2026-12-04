@@ -1,0 +1,110 @@
+[
+  {
+    "slug": "aj-auxerre",
+    "name": "AJ Auxerre",
+    "filename": "aj-auxerre-logo-footylogos.png",
+    "sha256": "822963d1f5c16a53aff22ff96e72f3fa368e93a62189380090af635a4fc05edb"
+  },
+  {
+    "slug": "as-monaco",
+    "name": "AS Monaco",
+    "filename": "as-monaco-logo-footylogos.png",
+    "sha256": "348f4a1f32177a2c63a0427bc2dce891a318b9e1b00af4d08c36c01c9a48a743"
+  },
+  {
+    "slug": "angers-sco",
+    "name": "Angers SCO",
+    "filename": "angers-sco-logo-footylogos.png",
+    "sha256": "ba7e64f2004299822ae110d1a1910ea66a82b426388c8d695818d8dd97820cfc"
+  },
+  {
+    "slug": "fc-lorient",
+    "name": "FC Lorient",
+    "filename": "fc-lorient-logo-footylogos.png",
+    "sha256": "414a4b8d75cfad685f74f9bb7c373cc19dd45668f1335d52ae952172854e10c3"
+  },
+  {
+    "slug": "losc-lille",
+    "name": "LOSC Lille",
+    "filename": "losc-lille-logo-footylogos.png",
+    "sha256": "31c60ed7febd546f781e75d29c5e03359c7e47afade02d2f97e15807e3235179"
+  },
+  {
+    "slug": "le-havre-ac",
+    "name": "Le Havre AC",
+    "filename": "le-havre-ac-logo-footylogos.png",
+    "sha256": "c122913b372257c436787d3de4faedcafe46d8d83e93c2b8b359a537d38928d9"
+  },
+  {
+    "slug": "le-mans-fc",
+    "name": "Le Mans FC",
+    "filename": "le-mans-fc-logo-footylogos.png",
+    "sha256": "ea9d698b880e921e5e2a46700149ec21284709a1e5a6de80ba803cffb5fcc731"
+  },
+  {
+    "slug": "ogc-nice",
+    "name": "OGC Nice",
+    "filename": "ogc-nice-logo-footylogos.png",
+    "sha256": "b607e89ff055bb13f99dea18696604309ac987aa41ae8ddc610c704bdcf6549f"
+  },
+  {
+    "slug": "olympique-lyonnais",
+    "name": "Olympique Lyonnais (Lyon)",
+    "filename": "olympique-lyonnais-logo-footylogos.png",
+    "sha256": "0f7f5f1b18d340cd8099d402c7070716f9c9d2b52fca0b5fe439aad283014f21"
+  },
+  {
+    "slug": "olympique-de-marseille-om",
+    "name": "Olympique de Marseille (OM)",
+    "filename": "olympique-de-marseille-om-logo-footylogos.png",
+    "sha256": "3640bf0759cb6ac29e6086ec7b2fea61d6a38b51b6eefce6062855bc8a3f079d"
+  },
+  {
+    "slug": "paris-fc",
+    "name": "Paris FC",
+    "filename": "paris-fc-logo-footylogos.png",
+    "sha256": "c90833ca13f4f423240c708b34341e982af7576f58af9a6e5e275976cd517ee4"
+  },
+  {
+    "slug": "paris-saint-germain-psg",
+    "name": "Paris Saint-Germain (PSG)",
+    "filename": "paris-saint-germain-psg-logo-footylogos.png",
+    "sha256": "6b86b3a5d371207707e63bf56e6d35e48967431d5e03562cb434ccf91e050c86"
+  },
+  {
+    "slug": "rc-lens",
+    "name": "RC Lens",
+    "filename": "rc-lens-logo-footylogos.png",
+    "sha256": "fb50f2e856cbef8b1ff1695ab350c010e83ca4d2b9745223bad475284a3e1ccb"
+  },
+  {
+    "slug": "rc-strasbourg-alsace",
+    "name": "RC Strasbourg Alsace",
+    "filename": "rc-strasbourg-alsace-logo-footylogos.png",
+    "sha256": "a13d975dc22f9acd136b1fbeaa7dc8ead6e7d0fd2d2f2345ccd4fe98d6b7231d"
+  },
+  {
+    "slug": "stade-brestois-29",
+    "name": "Stade Brestois 29 (Brest)",
+    "filename": "stade-brestois-29-logo-footylogos.png",
+    "sha256": "8ce249cb6239bf96e4a33330243637296d15fca90550db8f4c3046f217098c91"
+  },
+  {
+    "slug": "stade-rennais",
+    "name": "Stade Rennais (Rennes)",
+    "filename": "stade-rennais-logo-footylogos.png",
+    "sha256": "a3fddb545549ecfb9c8084d9c3cfe3835d96a4ea91c4db5d0e5e2201e74f54f7"
+  },
+  {
+    "slug": "toulouse-fc",
+    "name": "Toulouse FC",
+    "filename": "toulouse-fc-logo-footylogos.png",
+    "sha256": "c2f761c23ca6a3a217d808f74b9bb40f13f8724a0ff0c856d2d25309a9d48b3b"
+  },
+  {
+    "slug": "troyes",
+    "name": "Troyes (ESTAC)",
+    "filename": "troyes-logo-footylogos.png",
+    "sha256": "f523472c73afff945808d92d493c22079a79902c90e318a29930d9537a7ebb40"
+  }
+]
