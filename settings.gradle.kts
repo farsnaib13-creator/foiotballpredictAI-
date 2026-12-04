@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Unbeaten"
 include(":app")
+include(":admin")
